@@ -52,7 +52,7 @@
     // Misma cubierta con codigo distinto en el stock y en la lista de precios.
     // Izquierda: codigo del stock. Derecha: codigo de la lista. Confirmadas una por una.
     equivalencias: {
-      '110740': '117315',   // 215/65R16 WRANGLER FORTITUDE HT
+      // 110740 -> 117315 se saco: el stock es 102H XL y la lista 98H SL (otro producto)
       '118403': '141066',   // 205/45R17 EAGLE TOURING
       '110842': '108303',   // 215/45R16 EFFICIENTGRIP PERFORMANCE
       '117861': '142517',   // 225/45R17 EAGLE SPORT 2
@@ -398,6 +398,49 @@
 
   // Lee una lista de Goodyear: CÓDIGO | DESCRIPCIÓN | PRECIO, con renglones de titulo
   // por familia en el medio (ASSURANCE MAXLIFE, EAGLE SPORT...) que se ignoran solos.
+  // Las listas abrevian distinto que el reporte de stock ("WRL FORTITUDE HT"
+  // contra "WRANGLER FORTITUDE HT"). Esto deja las dos escrituras iguales para
+  // poder cruzarlas cuando el codigo no coincide.
+  var ABREVIA = {
+    WRL: 'WRANGLER', WGLR: 'WRANGLER', WRGL: 'WRANGLER', WRANGL: 'WRANGLER',
+    EFFIGRIP: 'EFFICIENTGRIP', EFFGRIP: 'EFFICIENTGRIP',
+    PERF: 'PERFORMANCE', PERFORMA: 'PERFORMANCE',
+    ASYMM: 'ASYMMETRIC', ASYM: 'ASYMMETRIC', ASYMMET: 'ASYMMETRIC', ASYMMETR: 'ASYMMETRIC',
+    EAG: 'EAGLE', ASSUR: 'ASSURANCE'
+  };
+  // Palabras que no cambian el producto (marca, dibujo del flanco, SL/XL ya van
+  // implicitos en el indice de carga).
+  var SOBRA = {
+    GOODYEAR: 1, KELLY: 1, SL: 1, XL: 1, FP: 1, BSL: 1, OWL: 1, BLK: 1,
+    TL: 1, REPL: 1, NUEVA: 1, RWL: 1, VSB: 1, LR: 1, X: 1
+  };
+
+  function claveDiseno(texto) {
+    var partes = norm(texto).replace(/[^A-Z0-9]+/g, ' ').split(' '), out = [], i, w;
+    for (i = 0; i < partes.length; i++) {
+      w = partes[i];
+      if (!w) continue;
+      if (/^[A-Z]XL$/.test(w)) w = w.charAt(0);     // "93 VXL" == "93V XL"
+      if (ABREVIA[w]) w = ABREVIA[w];
+      if (SOBRA[w]) continue;
+      out.push(w);
+    }
+    return out.join('');
+  }
+
+  // medida + diseño -> codigo de la lista, solo cuando no hay dos candidatos.
+  function indicePorDiseno(lista) {
+    var idx = {}, c, p, k;
+    for (c in lista) {
+      if (!lista.hasOwnProperty(c)) continue;
+      p = lista[c];
+      if (!p.medida || !p.clave) continue;
+      k = p.medida + '|' + p.clave;
+      idx[k] = (k in idx) ? null : c;               // repetido = no se usa
+    }
+    return idx;
+  }
+
   function leerListaPrecios(filas) {
     var enc = null, vigencia = '';
     for (var r = 0; r < Math.min(filas.length, 20) && !enc; r++) {
@@ -424,7 +467,8 @@
       if (!cod || val === null) continue;             // titulos de familia y renglones vacios
       var desc = 'articulo' in enc.mapa ? txt(filas[f][enc.mapa.articulo]) : '';
       var an = desc ? analizarMedida(desc) : null;
-      lista[cod] = { valor: val, medida: an ? sinPrefijo(an.medida) : '' };
+      lista[cod] = { valor: val, medida: an ? sinPrefijo(an.medida) : '',
+                     clave: an ? claveDiseno(an.resto) : '' };
       n++;
     }
     return n ? { lista: lista, vigencia: vigencia, cantidad: n } : null;
@@ -485,6 +529,12 @@
       var p = lista[cands[i]];
       if (p && (!p.medida || p.medida === it.medidaBase)) return cands[i];
     }
+    // El codigo no esta en la lista (producto renumerado o sin puente): se cruza
+    // por medida + diseño, y solo si en esa medida hay un unico diseño igual.
+    if (listas.idx) {
+      var porDis = listas.idx[it.medidaBase + '|' + claveDiseno(it.diseno)];
+      if (porDis) return porDis;
+    }
     return null;
   }
 
@@ -493,6 +543,7 @@
   // antes que mostrar uno equivocado.
   function aplicarPrecios(items, listas) {
     var i, g, uso = {}, puestos = 0, chocados = 0;
+    listas.idx = indicePorDiseno(listas.ruta || listas.mdp || {});
     for (i = 0; i < items.length; i++) {
       var cod = codigoDePrecio(items[i], listas);
       if (!cod) continue;
