@@ -55,6 +55,8 @@
 
   <div id="alert" class="note note--error" hidden></div>
 
+  <div id="faltan" class="note note--demo" hidden></div>
+
   <div id="prueba" class="note note--prueba" hidden>
     <span class="prueba__txt"></span>
     <button type="button" id="volver">Volver al publicado</button>
@@ -96,12 +98,24 @@
     <summary>Actualizar stock y precios</summary>
 
     <h3 class="loader__h">Stock &middot; todos los días</h3>
+    <p>Pod&eacute;s subir <strong>las tres marcas juntas</strong> o <strong>una sola</strong>.
+      Si sub&iacute;s una sola, las otras dos quedan como estaban.</p>
+    <table class="tabla">
+      <tr><th>Reporte que sub&iacute;s</th><th>Nombre del archivo</th></tr>
+      <tr><td>Las 3 marcas (una hoja cada una)</td><td><code>stock.xlsx</code></td></tr>
+      <tr><td>Solo <strong>Goodyear</strong></td><td><code>stock_goodyear.xlsx</code></td></tr>
+      <tr><td>Solo <strong>Sportrak</strong></td><td><code>stock_sportrak.xlsx</code></td></tr>
+      <tr><td>Solo <strong>Roadking</strong></td><td><code>stock_roadking.xlsx</code></td></tr>
+    </table>
     <ol class="pasos">
-      <li>Guardá el reporte del día con el nombre <code>stock.xlsx</code>.</li>
-      <li>Apretá el botón: se abre GitHub en la carpeta correcta.</li>
-      <li>Arrastrá el archivo y apretá el botón verde <strong>Commit changes</strong>.</li>
+      <li>Apret&aacute; el bot&oacute;n: se abre GitHub en la carpeta correcta.</li>
+      <li>Arrastr&aacute; el archivo y apret&aacute; el bot&oacute;n verde <strong>Commit changes</strong>.</li>
     </ol>
     <p><a class="boton" id="subir" href="#" target="_blank" rel="noopener">Subir el stock</a></p>
+    <p class="loader__nota">Si el nombre del archivo dice la marca (por ejemplo
+      <code>STOCK SPORTRAK 03-12.xlsx</code>) se renombra solo al subirlo.
+      Y si sub&iacute;s <code>stock.xlsx</code> con las tres hojas, en un minuto se
+      separa solo en los tres archivos de arriba.</p>
 
     <h3 class="loader__h">Precios de Goodyear &middot; cuando cambia la lista</h3>
     <p>Son <strong>dos archivos</strong>. Renombralos así antes de subirlos, si no la página no los encuentra:</p>

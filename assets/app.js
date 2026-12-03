@@ -8,6 +8,13 @@
   var CONFIG = {
     xlsx: 'data/stock.xlsx',
     csv: 'data/stock.csv',
+    // Un archivo por marca, para poder subir el de una sin tocar las otras.
+    // Si existe el de una marca, manda sobre lo que diga el combinado.
+    stockPorMarca: {
+      'GOODYEAR': 'data/stock_goodyear.xlsx',
+      'SPORTRAK': 'data/stock_sportrak.xlsx',
+      'ROADKING': 'data/stock_roadking.xlsx'
+    },
     precios: { ruta: 'data/precios_ruta.xlsx', mdp: 'data/precios_mdp.xlsx' },
     // Puente entre el codigo interno del stock y el codigo de proveedor que usa
     // la lista de precios. Sale del reporte que traia las dos columnas.
@@ -330,7 +337,7 @@
     });
   }
 
-  function itemsDeLibro(wb) {
+  function itemsDeLibro(wb, marcaForzada) {
     var items = [], demo = false, hojas = wb.SheetNames || [];
     hojas.forEach(function (nombre) {
       if (key(nombre) === key(CONFIG.hojaDemo)) { demo = true; return; }
@@ -340,7 +347,7 @@
       if (!enc) return;
       for (var r = enc.fila + 1; r < filas.length; r++) {
         if (!filas[r]) continue;
-        var it = armarItem(filas[r], enc.mapa, nombre);
+        var it = armarItem(filas[r], enc.mapa, marcaForzada || nombre);
         if (it) items.push(it);
       }
     });
@@ -569,7 +576,7 @@
       elSort = $('sort'), elCount = $('count'), elRes = $('results'), elEmpty = $('empty'),
       elCapped = $('capped'), elAlert = $('alert'), elDemo = $('demoNote'), elUpd = $('updated'),
       elVig = $('vigencia'), elPrueba = $('prueba'), elSubir = $('subir'),
-      elSubirPrecios = $('subirPrecios'), elLocal = $('localFile'),
+      elSubirPrecios = $('subirPrecios'), elLocal = $('localFile'), elFaltan = $('faltan'),
       elEnvio = $('envio'), elEnvioFoto = $('envioFoto'), elEnvioTxt = $('envioTxt'),
       elEnvioConFoto = $('envioConFoto'), elEnvioSolo = $('envioSolo'), elEnvioNota = $('envioNota');
 
@@ -820,6 +827,7 @@
         aviso.replace('{n}', cuenta ? cuenta.puestos : 0).replace('{total}', items.length);
       elPrueba.hidden = false;
     } else elPrueba.hidden = true;
+    avisarMarcasQueFaltan(items);
     DATOS = items;
     MARCA_SEL = '';
     pintarChips();
@@ -853,7 +861,28 @@
     render();
   }
 
+  // Si se subio el stock de una marca sola, avisa cuales quedaron sin archivo
+  // para que no parezca que la pagina se rompio.
+  function avisarMarcasQueFaltan(items) {
+    if (!elFaltan) return;
+    var marcas = Object.keys(CONFIG.stockPorMarca || {});
+    if (!marcas.length || !items.length) { elFaltan.hidden = true; return; }
+    var hay = {};
+    items.forEach(function (it) {
+      hay[it.marca] = true;
+      if (it.marca === 'SPORTRACK') hay.SPORTRAK = true;
+    });
+    var faltan = marcas.filter(function (m) { return !hay[m]; });
+    if (!faltan.length || faltan.length === marcas.length) { elFaltan.hidden = true; return; }
+    mostrar(elFaltan, '<strong>Falta el stock de ' + esc(faltan.join(' y ')) + '.</strong> ' +
+      'El archivo que se subió trae solo ' +
+      esc(marcas.filter(function (m) { return hay[m]; }).join(' y ')) +
+      '. Subí el de cada marca como <code>stock_' + esc(faltan[0].toLowerCase()) +
+      '.xlsx</code> (mirá "Actualizar stock y precios" abajo).');
+  }
+
   function errorCarga(detalle) {
+    if (elFaltan) elFaltan.hidden = true;
     elUpd.textContent = 'Sin datos';
     var extra = location.protocol === 'file:'
       ? 'Estás abriendo el archivo directo desde la PC: el navegador no permite leer el Excel así. Subilo a GitHub Pages o usá "Probar con un Excel de mi PC" abajo.'
@@ -867,7 +896,9 @@
     return fetch(url + '?v=' + Date.now(), { cache: 'no-store' }).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.arrayBuffer().then(function (buf) {
-        return { wb: XLSX.read(new Uint8Array(buf), { type: 'array' }), fecha: fechaLinda(r.headers.get('last-modified')) };
+        var lm = r.headers.get('last-modified');
+        return { wb: XLSX.read(new Uint8Array(buf), { type: 'array' }),
+                 fecha: fechaLinda(lm), fechaMs: lm ? Date.parse(lm) : 0 };
       });
     });
   }
@@ -907,6 +938,75 @@
     });
   }
 
+  // La marca sale del nombre del archivo: stock_goodyear.xlsx, "STOCK SPORTRAK.xlsx", etc.
+  function marcaDeNombre(nombre) {
+    var t = key(nombre || '');
+    var marcas = Object.keys(CONFIG.stockPorMarca || {});
+    for (var i = 0; i < marcas.length; i++) {
+      if (t.indexOf(key(marcas[i])) >= 0) return marcas[i];
+      var corta = null;
+      for (var h in CONFIG.marcasPorHoja)
+        if (CONFIG.marcasPorHoja[h] === marcas[i]) corta = h;
+      if (corta && new RegExp('(^|[^A-Z])' + corta + '([^A-Z]|$)').test(t)) return marcas[i];
+    }
+    if (t.indexOf('SPORTRACK') >= 0) return 'SPORTRAK';
+    return '';
+  }
+
+  // Junta el stock: primero el archivo propio de cada marca (si existe) y
+  // despues el combinado, salteando las marcas que ya vinieron por separado.
+  // Asi se puede subir el stock de una marca sin tocar el de las otras.
+  function juntarStock(libros, extra) {
+    var items = [], demo = false, ms = 0, fecha = '', propias = {};
+
+    function sumarFecha(l) { if (l.fechaMs > ms) ms = l.fechaMs; if (!fecha && l.fecha) fecha = l.fecha; }
+
+    // Lo de la computadora (si hay) manda sobre lo publicado
+    if (extra && extra.items && extra.items.length) {
+      extra.items.forEach(function (it) { propias[it.marca] = true; });
+      items = items.concat(extra.items);
+      if (extra.demo) demo = true;
+      if (extra.fecha) fecha = extra.fecha;
+    }
+
+    var comb = libros.combinado && libros.combinado.wb ? libros.combinado : null;
+
+    // De cada marca manda el archivo subido mas tarde: si el combinado es mas
+    // nuevo que el archivo propio de la marca, gana el combinado.
+    (libros.porMarca || []).forEach(function (l) {
+      if (!l || !l.wb || propias[l.marca]) return;
+      if (comb && comb.fechaMs && l.fechaMs && comb.fechaMs > l.fechaMs) return;
+      var d = itemsDeLibro(l.wb, l.marca);
+      if (d.demo) demo = true;
+      if (!d.items.length) return;
+      propias[l.marca] = true;
+      items = items.concat(d.items);
+      sumarFecha(l);
+    });
+
+    if (comb) {
+      var dc = itemsDeLibro(comb.wb);
+      if (dc.demo) demo = true;
+      var resto = dc.items.filter(function (it) { return !propias[it.marca]; });
+      if (resto.length) { items = items.concat(resto); sumarFecha(comb); }
+    }
+
+    return { items: items, demo: demo, fecha: ms ? fechaLinda(ms) : fecha };
+  }
+
+  // Baja el combinado y el de cada marca. Los que no estan se saltean callados.
+  function bajarLibrosStock() {
+    function opcional(url, marca) {
+      return bajarLibro(url).then(function (r) { r.marca = marca; return r; }, function () { return null; });
+    }
+    var marcas = Object.keys(CONFIG.stockPorMarca || {});
+    var pedidos = [opcional(CONFIG.xlsx, '')];
+    marcas.forEach(function (m) { pedidos.push(opcional(CONFIG.stockPorMarca[m], m)); });
+    return Promise.all(pedidos).then(function (res) {
+      return { combinado: res[0], porMarca: res.slice(1) };
+    });
+  }
+
   function cargar(prueba) {
     function intentarCSV(motivo) {
       fetch(CONFIG.csv + '?v=' + Date.now(), { cache: 'no-store' })
@@ -924,16 +1024,15 @@
 
     if (typeof XLSX === 'undefined') { intentarCSV('No se pudo cargar la librería de Excel.'); return; }
 
-    bajarLibro(CONFIG.xlsx)
-      .then(function (res) {
-        var datos = itemsDeLibro(res.wb);
+    bajarLibrosStock().then(function (libros) { return juntarStock(libros, null); })
+      .then(function (datos) {
         if (!datos.items.length) throw new Error('No se reconocieron columnas (falta MEDIDA).');
         return bajarPrecios().then(function (listas) {
           if (prueba) {
             listas[prueba.tipo] = prueba.lista;
             if (prueba.vigencia) listas.vigencia = prueba.vigencia;
           }
-          aplicar(datos.items, datos.demo, res.fecha, listas, prueba ? prueba.aviso : '');
+          aplicar(datos.items, datos.demo, datos.fecha, listas, prueba ? prueba.aviso : '');
         });
       })
       .catch(function (e) { intentarCSV(e && e.message ? e.message : 'Error de lectura'); });
@@ -950,6 +1049,22 @@
       if (t.indexOf('RUTA') >= 0) return 'ruta';
     }
     return null;
+  }
+
+  // Muestra un stock de la computadora sin publicarlo. Si el archivo es de una
+  // sola marca, se junta con el stock publicado de las otras.
+  function probarStock(items, demo, file, marca) {
+    var extra = { items: items, demo: demo, fecha: fechaLinda(file.lastModified) };
+    var aviso = marca
+      ? '<strong>Estás probando el stock de ' + esc(marca) + ' de tu computadora</strong> (' +
+        items.length + ' medidas), junto con el resto de las marcas ya publicadas. ' +
+        'Los vendedores siguen viendo el publicado.'
+      : '<strong>Estás viendo un stock de prueba de tu computadora</strong> ({total} medidas). ' +
+        'Los vendedores siguen viendo el publicado.';
+    Promise.all([bajarLibrosStock(), bajarPrecios()]).then(function (r) {
+      var datos = juntarStock(marca ? r[0] : { combinado: null, porMarca: [] }, extra);
+      aplicar(datos.items, datos.demo, datos.fecha, r[1], aviso);
+    });
   }
 
   function leerLocal(file) {
@@ -982,29 +1097,23 @@
           }
 
           // 2) un reporte de stock
-          var res = itemsDeLibro(wb);
+          var marcaArch = marcaDeNombre(file.name);
+          var res = itemsDeLibro(wb, marcaArch);
           if (!res.items.length) {
             mostrar(elAlert, '<strong>El archivo no tiene columnas reconocibles.</strong> ' +
               'Para el stock hace falta la columna del artículo; para una lista de precios, CÓDIGO y PRECIO.');
             return;
           }
           elAlert.hidden = true;
-          bajarPrecios().then(function (listas) {
-            aplicar(res.items, res.demo, fechaLinda(file.lastModified), listas,
-              '<strong>Estás viendo un stock de prueba de tu computadora</strong> ({total} medidas). ' +
-              'Los vendedores siguen viendo el publicado.');
-          });
+          probarStock(res.items, res.demo, file, marcaArch);
           return;
         }
 
-        var items = itemsDeCSV(String(fr.result), '');
+        var marcaCSV = marcaDeNombre(file.name);
+        var items = itemsDeCSV(String(fr.result), marcaCSV);
         if (!items.length) { mostrar(elAlert, '<strong>El CSV no tiene columnas reconocibles.</strong>'); return; }
         elAlert.hidden = true;
-        bajarPrecios().then(function (listas) {
-          aplicar(items, false, fechaLinda(file.lastModified), listas,
-            '<strong>Estás viendo un stock de prueba de tu computadora</strong> ({total} medidas). ' +
-            'Los vendedores siguen viendo el publicado.');
-        });
+        probarStock(items, false, file, marcaCSV);
       } catch (e) {
         mostrar(elAlert, '<strong>No se pudo leer el archivo.</strong> ' + esc(e.message || ''));
       }

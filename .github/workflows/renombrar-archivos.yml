@@ -1,6 +1,7 @@
-# Cuando se sube un archivo a data/, lo deja con el nombre que busca la pagina.
-# Asi se puede arrastrar la lista tal como la manda Goodyear, sin renombrarla a mano.
-name: Renombrar archivos de data
+# Cuando se sube un archivo a data/, lo deja con el nombre que busca la pagina
+# y, si es el stock de las 3 marcas juntas, lo separa en un archivo por marca.
+# Asi se puede arrastrar el reporte tal como sale del sistema, sin renombrarlo.
+name: Acomodar los archivos de data
 
 on:
   push:
@@ -23,14 +24,23 @@ jobs:
           for f in data/*.xlsx; do
             base=$(basename "$f")
             case "$base" in
-              stock.xlsx|precios_ruta.xlsx|precios_mdp.xlsx) continue ;;
+              stock.xlsx|stock_goodyear.xlsx|stock_sportrak.xlsx|stock_roadking.xlsx) continue ;;
+              precios_ruta.xlsx|precios_mdp.xlsx) continue ;;
             esac
             up=$(printf '%s' "$base" | tr '[:lower:]' '[:upper:]')
             destino=""
             case "$up" in
-              *MDP*)           destino="precios_mdp.xlsx" ;;
-              *RUTA*)          destino="precios_ruta.xlsx" ;;
-              *STOCK*|*SOTCK*) destino="stock.xlsx" ;;
+              *MDP*)  destino="precios_mdp.xlsx" ;;
+              *RUTA*) destino="precios_ruta.xlsx" ;;
+              *STOCK*|*SOTCK*)
+                # Si el nombre dice la marca, va al archivo de esa marca sola.
+                case "$up" in
+                  *GOODYEAR*|*GDY*)               destino="stock_goodyear.xlsx" ;;
+                  *SPORTRAK*|*SPORTRACK*)         destino="stock_sportrak.xlsx" ;;
+                  *ROADKING*|*ROADKNING*)         destino="stock_roadking.xlsx" ;;
+                  *)                              destino="stock.xlsx" ;;
+                esac
+                ;;
             esac
             if [ -z "$destino" ]; then
               echo "  $base -> no se toca (no dice STOCK, RUTA ni MDP)"
@@ -48,13 +58,23 @@ jobs:
             mv -f "data/$lista" "data/$destino"
           done
 
+      - name: Separar el stock combinado en un archivo por marca
+        run: |
+          set -euo pipefail
+          if [ ! -f data/stock.xlsx ]; then
+            echo "No hay data/stock.xlsx: nada que separar."
+            exit 0
+          fi
+          python3 -m pip install --quiet --disable-pip-version-check openpyxl
+          python3 .github/separar_stock.py
+
       - name: Guardar el cambio
         run: |
           if [ -n "$(git status --porcelain data)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add -A data
-            git commit -m "Renombra los archivos subidos a data"
+            git commit -m "Acomoda los archivos subidos a data"
             git push
           else
             echo "No hubo nada que renombrar."

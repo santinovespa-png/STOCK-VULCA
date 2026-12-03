@@ -12,7 +12,21 @@ se actualiza sola**, sin tocar nada de código.
 
 **Desde la página, que es lo más cómodo:**
 
-1. Sacá el reporte de stock como siempre y guardalo con el nombre **`stock.xlsx`**.
+1. Sacá el reporte de stock como siempre y guardalo con el nombre que corresponda:
+
+   | Reporte que subís | Nombre del archivo |
+   |---|---|
+   | Las 3 marcas juntas (una hoja cada una) | `stock.xlsx` |
+   | Solo Goodyear | `stock_goodyear.xlsx` |
+   | Solo Sportrak | `stock_sportrak.xlsx` |
+   | Solo Roadking | `stock_roadking.xlsx` |
+
+   Podés subir una marca sola: las otras dos quedan como estaban. Si el nombre del
+   archivo ya dice la marca (`STOCK SPORTRAK 03-12.xlsx`), se renombra solo al
+   subirlo. Y si subís el combinado `stock.xlsx` con las tres hojas, GitHub lo
+   separa solo en los tres archivos de arriba (`.github/separar_stock.py`), así
+   nunca quedan dos archivos peleando por la misma marca. Si falta el stock de
+   alguna marca, la página lo avisa con un cartel amarillo.
 2. Abajo de todo de la página, abrí **"Actualizar el stock"** y apretá el botón
    **SUBIR EL STOCK A GITHUB**: se abre GitHub justo en la carpeta correcta.
 3. Arrastrá el archivo y apretá el botón verde **`Commit changes`**.
@@ -270,7 +284,10 @@ Una sola vez:
 index.html          La página
 assets/styles.css   Diseño (colores Goodyear: amarillo #ffd100 y negro)
 assets/app.js       Lectura del Excel + buscador
-data/stock.xlsx         ← se reemplaza TODOS LOS DÍAS
+data/stock_goodyear.xlsx  ← stock de Goodyear   ┐ se reemplazan todos los días,
+data/stock_sportrak.xlsx  ← stock de Sportrak   ├ juntos o de a uno
+data/stock_roadking.xlsx  ← stock de Roadking   ┘
+data/stock.xlsx         ← las 3 juntas: si lo subís, se separa solo en los de arriba
 data/precios_ruta.xlsx  ← lista RUTA, se reemplaza cuando cambian los precios
 data/precios_mdp.xlsx   ← lista MDP, idem
 data/codigos.csv        ← puente entre el código del stock y el de la lista de precios
@@ -289,7 +306,7 @@ data/precios_roadking.csv ← precios Roadking por condición de pago, de su PDF
 
 | Qué pasa | Por qué |
 |---|---|
-| Dice *"No se pudo cargar el stock"* | No se subió `data/stock.xlsx`, o abriste el `index.html` haciendo doble clic en la PC (hay que entrar por el link de GitHub Pages). |
+| Dice *"No se pudo cargar el stock"* | No hay ningún archivo de stock en `data/`, o abriste el `index.html` haciendo doble clic en la PC (hay que entrar por el link de GitHub Pages). |
 | Sale *"Sin resultados"* | Probá con menos números (`175` en vez de `175/65R14`). |
 | Una medida no aparece | Fijate que esa fila tenga algo escrito en la columna del artículo. |
 | Una medida dice *"Precio a confirmar"* | Su código no está en la lista de precios. Mirá la sección "Precios". |
