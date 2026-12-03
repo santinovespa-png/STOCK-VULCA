@@ -398,7 +398,10 @@
       var mapa = {};
       for (var c = 0; c < filas[r].length; c++) {
         var t = norm(filas[r][c]);
+        // la fecha de vigencia viene como "VIGENCIA 13/10/26" o, en las listas
+        // nuevas, como la fecha sola arriba del todo
         if (!vigencia && t.indexOf('VIGENCIA') >= 0) vigencia = t;
+        if (!vigencia && /^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(t)) vigencia = t;
         var campo = campoDe(filas[r][c]);
         if ((campo === 'codigo' || campo === 'precio' || campo === 'articulo') && !(campo in mapa)) mapa[campo] = c;
       }
@@ -826,7 +829,8 @@
     // Cartel de vigencias: si las listas coinciden va una sola fecha, si no se agrupan
     var fechas = [];
     function sumarFecha(etq, f) {
-      f = txt(f).replace(/^VIGENCIA\s*/i, '').replace(/\/(\d{2})(\d{2})$/, '/$2');
+      f = txt(f).replace(/^VIGENCIA\s*/i, '').replace(/\/(\d{2})(\d{2})$/, '/$2')
+                .replace(/^(\d)\//, '0$1/').replace(/\/(\d)\//, '/0$1/');
       if (!f) return;
       for (var k = 0; k < fechas.length; k++)
         if (fechas[k].f === f) { fechas[k].e.push(etq); return; }
