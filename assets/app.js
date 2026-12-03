@@ -411,7 +411,7 @@
   // Palabras que no cambian el producto (marca, dibujo del flanco, SL/XL ya van
   // implicitos en el indice de carga).
   var SOBRA = {
-    GOODYEAR: 1, KELLY: 1, SL: 1, XL: 1, FP: 1, BSL: 1, OWL: 1, BLK: 1,
+    GOODYEAR: 1, KELLY: 1, COOPER: 1, SL: 1, XL: 1, FP: 1, BSL: 1, OWL: 1, BLK: 1,
     TL: 1, REPL: 1, NUEVA: 1, RWL: 1, VSB: 1, LR: 1, X: 1
   };
 
