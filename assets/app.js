@@ -64,7 +64,10 @@
       '111182': '142080',   // 195/75R16C CARGO MARATHON 2
       '111690': '142183',   // 255/55R20 WRANGLER TERRITORY HT
       '118140': '142093',   // 205/60R15 EFFICIENTGRIP PERFORMANCE
-      '141271': '141373'    // 195/55R16 EAGLE TOURING
+      '141271': '141373',   // 195/55R16 EAGLE TOURING
+      // Confirmada por Santino: el LT275/60R20 DURATRAC RT 123/120 del stock
+      // se cobra con el renglon 275/60R20 DURATRAC RT 116Q de la lista
+      '118333': '142452'
     },
     ordenMarcas: ['GOODYEAR', 'SPORTRAK', 'SPORTRACK', 'ROADKING'],
     // El reporte a veces nombra las hojas abreviadas (GY, SP, RK)
