@@ -74,7 +74,8 @@
         'WRANGLER DURTRAC RT': 'WRANGLER-DURATRAC-RT.jpg',  // asi viene escrita una en el reporte
         'WRANGLER FORTITUDE': 'WRANGLER-FORTITUDE.jpg',
         'WRANGLER TERRITORY AT': 'WRANGLER-TERRITORY-AT.jpg',
-        'WRANGLER TERRITORY HT': 'WRANGLER-TERRITORY-HT.jpg'
+        'WRANGLER TERRITORY HT': 'WRANGLER-TERRITORY-HT.jpg',
+        'WRANGLER TERRITORY RT': 'WRANGLER-TERRITORY-RT.jpg'
       }
     },
     // Donde vive la pagina, para el boton "Subir el stock"
