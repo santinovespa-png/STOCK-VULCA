@@ -5,6 +5,13 @@
 (function () {
   'use strict';
 
+  // La misma ?v= con la que index.html pide este archivo: se usa en las fotos de
+  // diseño para que el navegador no muestre una version vieja (o un "no existe")
+  var VERSION = (function () {
+    var m = document.currentScript && /\?v=([^&#]+)/.exec(document.currentScript.src);
+    return m ? '?v=' + m[1] : '';
+  })();
+
   var CONFIG = {
     xlsx: 'data/stock.xlsx',
     csv: 'data/stock.csv',
@@ -741,14 +748,14 @@
   // Foto del diseño (posters de Sportrak y porDiseno): vale para todas las medidas del diseño
   function fotoDiseno(it) {
     if (it.codigoSP && CONFIG.fotos.disenos.indexOf(it.codigoSP) >= 0)
-      return CONFIG.fotos.carpeta + it.codigoSP + '.jpg';
+      return CONFIG.fotos.carpeta + it.codigoSP + '.jpg' + VERSION;
     var mapa = CONFIG.fotos.porDiseno || {}, ps = palabrasDiseno(it.diseno), mejor = '', largo = 0, nom;
     for (nom in mapa) {
       if (!mapa.hasOwnProperty(nom)) continue;
       var pn = palabrasDiseno(nom);
       if (pn.length > largo && contienePalabras(ps, pn)) { largo = pn.length; mejor = mapa[nom]; }
     }
-    return mejor ? CONFIG.fotos.carpeta + mejor : '';
+    return mejor ? CONFIG.fotos.carpeta + mejor + VERSION : '';
   }
 
   // "EFFICIENTGRIP PERF. 91H" -> [EFFICIENTGRIP, PERFORMANCE, 91H]
@@ -792,11 +799,38 @@
 
   // Lo que se pinta en el recuadro: si todavia no se sabe si hay foto publicada,
   // se la prueba; si no existe (error), se vuelve a pintar con la que sigue.
+  // Si la medida tiene foto de diseño, esa se muestra de entrada y la propia
+  // publicada se busca por detras: si aparece, reemplaza a la del diseño.
   function fotoParaMostrar(it) {
-    var k = claveFoto(it);
+    var k = claveFoto(it), dis;
     if (FOTOS_LOCALES[k]) return FOTOS_LOCALES[k];
+    if (FOTO_PUBLICADA[k] === 'ok') return urlPublicada(it);
+    dis = fotoDiseno(it);
+    if (dis) { buscarPublicada(it); return dis; }
     if (FOTO_PUBLICADA[k] !== 'no') return urlPublicada(it);
-    return fotoDiseno(it);
+    return '';
+  }
+
+  var BUSCANDO = {};
+  function buscarPublicada(it) {
+    var k = claveFoto(it);
+    if (FOTO_PUBLICADA[k] || BUSCANDO[k]) return;
+    BUSCANDO[k] = true;
+    var img = new Image();
+    img.onload = function () {
+      delete BUSCANDO[k];
+      FOTO_PUBLICADA[k] = 'ok';
+      // se repinta el recuadro de esa ficha, si sigue en pantalla
+      var imgs = elRes.querySelectorAll('.foto__img'), j, btn, ficha;
+      for (j = 0; j < imgs.length; j++) {
+        if (imgs[j].getAttribute('data-k') !== k) continue;
+        btn = imgs[j].closest('.foto');
+        ficha = ULTIMO_RENDER[parseInt(btn.getAttribute('data-i'), 10)];
+        if (ficha && claveFoto(ficha) === k) btn.outerHTML = recuadroFoto(ficha, btn.getAttribute('data-i'));
+      }
+    };
+    img.onerror = function () { delete BUSCANDO[k]; FOTO_PUBLICADA[k] = 'no'; };
+    img.src = urlPublicada(it);
   }
 
   var ICONO_CAMARA = '<svg class="foto__icono" viewBox="0 0 24 24" aria-hidden="true">' +
