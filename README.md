@@ -252,6 +252,26 @@ no tiene foto, tocar el precio va derecho a WhatsApp como siempre.
 Para agregar fotos de otros diseños, se ponen en esa carpeta con el nombre del código
 (`SP778.jpg`) y se agregan a la lista `fotos.disenos` en `assets/app.js`.
 
+### Foto de cada medida
+
+Cada ficha tiene a la derecha un recuadro **+ FOTO**. Tocándolo se elige una foto (en el
+celular también se puede sacar en el momento) y queda en la ficha. Desde ahí, al tocar un
+precio aparece el cartelito para mandarlo **con la foto o solo el precio**.
+
+- La foto se achica sola (1200 px, JPG) para que pese poco al mandarla.
+- Tocando la foto de la ficha se ve grande y se puede **cambiar** o **quitar**.
+- Si la medida no tiene foto propia pero su diseño sí (Sportrak), se ve la del diseño;
+  cargando una propia, esa medida pasa a usar la suya.
+
+**Para que la vean todos.** Al cargarla, la foto queda guardada **solo en ese celular o
+computadora**. Para que la vean todos los vendedores, en el cartel de la foto está
+**Publicar para todos**: baja la foto con el nombre justo (el código del stock, por ejemplo
+`93250654.jpg`) y abre GitHub en la carpeta `assets/fotos/`. Se arrastra ese archivo, sin
+cambiarle el nombre, y se aprieta **Commit changes**. Como el stock, hace falta la cuenta
+de GitHub; los vendedores pueden cargar fotos en su equipo pero no publicarlas.
+
+Para sacar una foto publicada, se borra el archivo de `assets/fotos/` en GitHub.
+
 De esta manera el cliente nunca recibe los dos precios juntos. El precio además queda
 **copiado**, por si lo quieren pegar en otro lado, y el bloque avisa **✓ COPIADO** por un
 segundo.
@@ -284,6 +304,8 @@ Una sola vez:
 index.html          La página
 assets/styles.css   Diseño (colores Goodyear: amarillo #ffd100 y negro)
 assets/app.js       Lectura del Excel + buscador
+assets/fotos/       Fotos de cada medida, con el código del stock (93250654.jpg)
+assets/cubiertas/   Fotos de los diseños Sportrak (SP716.jpg...)
 data/stock_goodyear.xlsx  ← stock de Goodyear   ┐ se reemplazan todos los días,
 data/stock_sportrak.xlsx  ← stock de Sportrak   ├ juntos o de a uno
 data/stock_roadking.xlsx  ← stock de Roadking   ┘

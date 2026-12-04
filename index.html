@@ -91,6 +91,9 @@
   </p>
   <p class="foot__tip">Tocá un precio y se abre WhatsApp con ese precio escrito, listo para elegir
     el contacto y mandar. También queda copiado, por si lo querés pegar en otro lado.</p>
+  <p class="foot__tip">Cada ficha tiene un recuadro <strong>+ FOTO</strong> para cargarle la foto
+    de la medida. Cuando una medida tiene foto, al tocar el precio te pregunta si lo mandás
+    <strong>con la foto o solo el precio</strong>.</p>
   <p class="foot__tip">En Sportrak podés elegir el descuento en cada medida. Se aplican uno atrás
     del otro: <strong>6+5+5</strong> es 6%, después 5% sobre lo que queda y después otro 5%
     (no 16%). El precio que copiás ya sale con el descuento elegido.</p>
@@ -148,6 +151,21 @@
     <p class="modal__nota" id="envioNota" hidden></p>
   </div>
 </div>
+
+<div id="fotoCaja" class="modal" hidden>
+  <div class="modal__caja" role="dialog" aria-modal="true" aria-labelledby="fotoTit">
+    <button type="button" class="modal__cerrar" id="fotoCerrar" aria-label="Cerrar">&times;</button>
+    <p class="modal__tit" id="fotoTit">Foto de la medida</p>
+    <p class="modal__txt" id="fotoMedida"></p>
+    <img id="fotoGrande" class="modal__foto modal__foto--grande" alt="">
+    <p class="modal__nota modal__nota--arriba" id="fotoOrigen"></p>
+    <button type="button" class="modal__btn modal__btn--ppal" id="fotoCambiar">Cambiar foto</button>
+    <button type="button" class="modal__btn" id="fotoPublicar">Publicar para todos</button>
+    <button type="button" class="modal__btn modal__btn--quitar" id="fotoQuitar">Quitar foto</button>
+    <p class="modal__nota" id="fotoNota" hidden></p>
+  </div>
+</div>
+<input type="file" id="fotoInput" accept="image/*" hidden>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="assets/app.js"></script>

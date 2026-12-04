@@ -42,6 +42,10 @@
     whatsapp: true,
     // Fotos recortadas de los posters de Sportrak, una por diseño
     fotos: {
+      // Fotos cargadas desde cada ficha con el boton "+ FOTO": una por medida,
+      // con el nombre del codigo del stock (93250654.jpg)
+      porMedida: 'assets/fotos/',
+      ladoMax: 1200,            // se achican a 1200 px de lado para que pesen poco
       carpeta: 'assets/cubiertas/',
       // Sportrak: el archivo se llama como el codigo del diseño (SP716.jpg)
       disenos: ['SP708', 'SP716', 'SP726', 'SP758', 'SP766', 'SP778',
@@ -637,7 +641,10 @@
       elVig = $('vigencia'), elPrueba = $('prueba'), elSubir = $('subir'),
       elSubirPrecios = $('subirPrecios'), elLocal = $('localFile'), elFaltan = $('faltan'),
       elEnvio = $('envio'), elEnvioFoto = $('envioFoto'), elEnvioTxt = $('envioTxt'),
-      elEnvioConFoto = $('envioConFoto'), elEnvioSolo = $('envioSolo'), elEnvioNota = $('envioNota');
+      elEnvioConFoto = $('envioConFoto'), elEnvioSolo = $('envioSolo'), elEnvioNota = $('envioNota'),
+      elFotoCaja = $('fotoCaja'), elFotoGrande = $('fotoGrande'), elFotoMedida = $('fotoMedida'),
+      elFotoOrigen = $('fotoOrigen'), elFotoCambiar = $('fotoCambiar'), elFotoPublicar = $('fotoPublicar'),
+      elFotoQuitar = $('fotoQuitar'), elFotoNota = $('fotoNota'), elFotoInput = $('fotoInput');
 
   function mostrar(el, html) {
     if (html === undefined) { el.hidden = true; return; }
@@ -726,7 +733,8 @@
   var ICONO_WA = '<svg class="precio__icono" viewBox="0 0 24 24" aria-hidden="true">' +
     '<path d="M12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.15 1.59 5.95L.06 24l6.3-1.65a11.9 11.9 0 0 0 5.69 1.45c6.55 0 11.89-5.34 11.89-11.89C23.94 5.34 18.6 0 12.05 0zm0 21.78a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.89 9.88zm5.42-7.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.47-2.39-1.48-.89-.79-1.48-1.76-1.66-2.06-.17-.3-.02-.46.13-.6.14-.14.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.91-2.21-.25-.58-.49-.5-.67-.51h-.57c-.2 0-.52.08-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.07c.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.42.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/></svg>';
 
-  function fotoDe(it) {
+  // Foto del diseño (posters de Sportrak y porDiseno): vale para todas las medidas del diseño
+  function fotoDiseno(it) {
     if (it.codigoSP && CONFIG.fotos.disenos.indexOf(it.codigoSP) >= 0)
       return CONFIG.fotos.carpeta + it.codigoSP + '.jpg';
     var mapa = CONFIG.fotos.porDiseno || {}, k = key(it.diseno), mejor = '', largo = 0, nom, kk;
@@ -736,6 +744,123 @@
       if (kk && k.indexOf(kk) >= 0 && kk.length > largo) { largo = kk.length; mejor = mapa[nom]; }
     }
     return mejor ? CONFIG.fotos.carpeta + mejor : '';
+  }
+
+  /* ---------- fotos por medida ---------- */
+
+  // Cada ficha tiene su foto, con el nombre del codigo del stock (93250654.jpg).
+  // Si un renglon no trae codigo, se usa marca + medida + diseño.
+  var FOTOS_LOCALES = {};   // clave -> URL de la foto guardada en este celular / compu
+  var FOTO_PUBLICADA = {};  // clave -> 'ok' | 'no' segun si existe en assets/fotos/
+
+  function claveFoto(it) {
+    return it.codigo || key(it.marca + ' ' + it.medida + ' ' + it.diseno);
+  }
+  function archivoFoto(it) { return claveFoto(it) + '.jpg'; }
+  function urlPublicada(it) { return CONFIG.fotos.porMedida + archivoFoto(it); }
+
+  // La foto que se ve y se manda: primero la cargada en este equipo, despues la
+  // publicada para todos y por ultimo la del diseño.
+  function fotoDe(it) {
+    var k = claveFoto(it);
+    if (FOTOS_LOCALES[k]) return FOTOS_LOCALES[k];
+    if (FOTO_PUBLICADA[k] === 'ok') return urlPublicada(it);
+    return fotoDiseno(it);
+  }
+
+  // Lo que se pinta en el recuadro: si todavia no se sabe si hay foto publicada,
+  // se la prueba; si no existe (error), se vuelve a pintar con la que sigue.
+  function fotoParaMostrar(it) {
+    var k = claveFoto(it);
+    if (FOTOS_LOCALES[k]) return FOTOS_LOCALES[k];
+    if (FOTO_PUBLICADA[k] !== 'no') return urlPublicada(it);
+    return fotoDiseno(it);
+  }
+
+  var ICONO_CAMARA = '<svg class="foto__icono" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M9 3 7.2 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>';
+
+  // sinFoto: la que tocaba no cargo, se muestra directo el boton para agregarla
+  function recuadroFoto(it, i, sinFoto) {
+    var url = sinFoto ? '' : fotoParaMostrar(it);
+    if (!url) {
+      return '<button type="button" class="foto foto--vacia" data-i="' + i + '" data-foto="agregar"' +
+               ' aria-label="Agregar foto de ' + esc(it.medida) + '">' +
+               ICONO_CAMARA + '<span class="foto__txt">+ Foto</span></button>';
+    }
+    return '<button type="button" class="foto" data-i="' + i + '" data-foto="ver"' +
+             ' aria-label="Ver la foto de ' + esc(it.medida) + '">' +
+             '<img class="foto__img" src="' + esc(url) + '" alt="" loading="lazy" decoding="async"' +
+             ' data-k="' + esc(claveFoto(it)) + '"></button>';
+  }
+
+  // Achica la foto y la deja en JPG, que es lo que se publica y lo que se manda
+  function achicarFoto(file) {
+    return new Promise(function (ok, mal) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var lado = CONFIG.fotos.ladoMax, w = img.naturalWidth, h = img.naturalHeight;
+        var f = Math.min(1, lado / Math.max(w, h));
+        var cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(w * f)); cv.height = Math.max(1, Math.round(h * f));
+        var ctx = cv.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);   // PNG transparente -> fondo blanco
+        ctx.drawImage(img, 0, 0, cv.width, cv.height);
+        URL.revokeObjectURL(url);
+        cv.toBlob(function (b) { b ? ok(b) : mal(new Error('No se pudo convertir la foto')); }, 'image/jpeg', 0.85);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); mal(new Error('El archivo no es una imagen que el navegador pueda abrir')); };
+      img.src = url;
+    });
+  }
+
+  // Las fotos cargadas quedan guardadas en este navegador (IndexedDB), asi no se
+  // pierden al recargar. Si el navegador no deja, quedan hasta cerrar la pagina.
+  var BASE_FOTOS = null;
+  function abrirBase() {
+    if (BASE_FOTOS) return BASE_FOTOS;
+    BASE_FOTOS = new Promise(function (ok, mal) {
+      if (!window.indexedDB) { mal(new Error('sin IndexedDB')); return; }
+      var pedido = indexedDB.open('stock-vulca', 1);
+      pedido.onupgradeneeded = function () { pedido.result.createObjectStore('fotos'); };
+      pedido.onsuccess = function () { ok(pedido.result); };
+      pedido.onerror = function () { mal(pedido.error); };
+    });
+    return BASE_FOTOS;
+  }
+  function operarBase(modo, fn) {
+    return abrirBase().then(function (db) {
+      return new Promise(function (ok, mal) {
+        var tx = db.transaction('fotos', modo), res = fn(tx.objectStore('fotos'));
+        tx.oncomplete = function () { ok(res && res.result); };
+        tx.onerror = tx.onabort = function () { mal(tx.error); };
+      });
+    });
+  }
+  function guardarFotoLocal(k, blob) {
+    if (FOTOS_LOCALES[k]) URL.revokeObjectURL(FOTOS_LOCALES[k]);
+    FOTOS_LOCALES[k] = URL.createObjectURL(blob);
+    return operarBase('readwrite', function (st) { st.put(blob, k); });
+  }
+  function borrarFotoLocal(k) {
+    if (FOTOS_LOCALES[k]) URL.revokeObjectURL(FOTOS_LOCALES[k]);
+    delete FOTOS_LOCALES[k];
+    return operarBase('readwrite', function (st) { st['delete'](k); });
+  }
+  function cargarFotosLocales() {
+    return abrirBase().then(function (db) {
+      return new Promise(function (ok) {
+        var tx = db.transaction('fotos', 'readonly'), st = tx.objectStore('fotos');
+        var cur = st.openCursor();
+        cur.onsuccess = function () {
+          var c = cur.result;
+          if (!c) return;
+          if (c.value instanceof Blob) FOTOS_LOCALES[String(c.key)] = URL.createObjectURL(c.value);
+          c['continue']();
+        };
+        tx.oncomplete = ok; tx.onerror = ok;
+      });
+    })['catch'](function () { /* sin base: no hay fotos guardadas */ });
   }
 
   function linkWhatsapp(texto) {
@@ -791,10 +916,15 @@
                   '<span class="marca">' + esc(it.marca || 'SIN MARCA') + '</span>' +
                   badgeStock(it) +
                 '</div>' +
-                '<div class="medida' + (it.medida.length > 14 ? ' medida--larga' : '') + '">' +
-                  esc(it.medida) + '</div>' +
-                (it.diseno ? '<div class="diseno">' + esc(it.diseno) + '</div>' : '') +
-                (it.obs ? '<div class="obs">' + esc(it.obs) + '</div>' : '') +
+                '<div class="card__cuerpo">' +
+                  '<div class="card__txt">' +
+                    '<div class="medida' + (it.medida.length > 14 ? ' medida--larga' : '') + '">' +
+                      esc(it.medida) + '</div>' +
+                    (it.diseno ? '<div class="diseno">' + esc(it.diseno) + '</div>' : '') +
+                    (it.obs ? '<div class="obs">' + esc(it.obs) + '</div>' : '') +
+                  '</div>' +
+                  recuadroFoto(it, i) +
+                '</div>' +
               '</div>';
 
     var desc = '';
@@ -1221,7 +1351,7 @@
     elEnvio.hidden = false;
     copiar(texto);                                  // queda copiado igual
 
-    prepararArchivo(foto, (it.codigoSP || 'cubierta') + '.jpg').then(function (f) {
+    prepararArchivo(foto, archivoFoto(it)).then(function (f) {
       if (!ENVIO || ENVIO.foto !== foto) return;
       ENVIO.archivo = f;
       if (!puedeMandarFoto(f)) {
@@ -1279,6 +1409,118 @@
     if (ev.key === 'Escape' && !elEnvio.hidden) cerrarEnvio();
   });
 
+  /* ---------- cartel de la foto de cada ficha ---------- */
+
+  var FOTO_IT = null;   // la ficha cuya foto se esta viendo o cargando
+
+  function pedirFoto(it) {
+    FOTO_IT = it;
+    elFotoInput.value = '';
+    elFotoInput.click();
+  }
+
+  function abrirFoto(it, nota) {
+    FOTO_IT = it;
+    var k = claveFoto(it), url = fotoDe(it) || fotoParaMostrar(it), local = !!FOTOS_LOCALES[k];
+    elFotoGrande.src = url;
+    elFotoGrande.alt = it.medida + ' ' + it.diseno;
+    elFotoMedida.textContent = [it.marca, it.medida, it.diseno].filter(Boolean).join(' ');
+    if (local) {
+      elFotoOrigen.textContent = 'Cargada en este equipo: por ahora la ves solo vos. ' +
+        'Para que la vean todos los vendedores, tocá "Publicar para todos".';
+    } else if (url === urlPublicada(it)) {
+      elFotoOrigen.textContent = 'Publicada: la ven todos los vendedores.';
+    } else {
+      elFotoOrigen.textContent = 'Es la foto del diseño, la misma para todas sus medidas. ' +
+        'Si cargás una propia, esta medida pasa a usar la tuya.';
+    }
+    elFotoCambiar.textContent = url ? 'Cambiar foto' : 'Agregar foto';
+    elFotoPublicar.hidden = !local;
+    elFotoQuitar.hidden = !local;
+    if (nota) { elFotoNota.textContent = nota; elFotoNota.hidden = false; }
+    else elFotoNota.hidden = true;
+    elFotoCaja.hidden = false;
+  }
+
+  function cerrarFoto() { elFotoCaja.hidden = true; FOTO_IT = null; }
+
+  elFotoInput.addEventListener('change', function () {
+    var file = elFotoInput.files && elFotoInput.files[0], it = FOTO_IT;
+    if (!file || !it) return;
+    achicarFoto(file).then(function (blob) {
+      var guardada = guardarFotoLocal(claveFoto(it), blob);
+      render();
+      abrirFoto(it, 'Listo: la foto ya está en la ficha y sale al mandar el precio.');
+      guardada['catch'](function () {
+        abrirFoto(it, 'Listo, pero este navegador no deja guardarla: se borra al cerrar la página. ' +
+                      'Publicala para no perderla.');
+      });
+    })['catch'](function (e) {
+      abrirFoto(it, 'No se pudo cargar la foto. ' + (e && e.message ? e.message : ''));
+    });
+  });
+
+  elFotoCambiar.addEventListener('click', function () { if (FOTO_IT) pedirFoto(FOTO_IT); });
+
+  elFotoQuitar.addEventListener('click', function () {
+    var it = FOTO_IT;
+    if (!it) return;
+    borrarFotoLocal(claveFoto(it))['catch'](function () {});
+    cerrarFoto();
+    render();
+  });
+
+  // Para que la vean todos: baja la foto con el nombre justo y abre GitHub en
+  // la carpeta de las fotos, igual que el boton de subir el stock.
+  elFotoPublicar.addEventListener('click', function () {
+    var it = FOTO_IT, url = it && FOTOS_LOCALES[claveFoto(it)];
+    if (!url) return;
+    var nombre = archivoFoto(it);
+    var a = document.createElement('a');
+    a.href = url; a.download = nombre;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    window.open('https://github.com/' + CONFIG.repo + '/upload/' + CONFIG.rama + '/' +
+                CONFIG.fotos.porMedida.replace(/\/$/, ''), '_blank', 'noopener');
+    elFotoNota.innerHTML = 'Se bajó <strong>' + esc(nombre) + '</strong> y se abrió GitHub. ' +
+      'Arrastrá ese archivo, sin cambiarle el nombre, y apretá <strong>Commit changes</strong>. ' +
+      'En un par de minutos la ven todos.';
+    elFotoNota.hidden = false;
+  });
+
+  $('fotoCerrar').addEventListener('click', cerrarFoto);
+  elFotoCaja.addEventListener('click', function (ev) { if (ev.target === elFotoCaja) cerrarFoto(); });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && !elFotoCaja.hidden) cerrarFoto();
+  });
+
+  // Saber si la foto publicada existe: si carga queda anotada, y si no esta
+  // (404) se pinta la que sigue (la del diseño o el "+ FOTO") sin volver a pedirla.
+  function fichaDeImg(img) {
+    var btn = img.closest('.foto');
+    var it = btn && ULTIMO_RENDER[parseInt(btn.getAttribute('data-i'), 10)];
+    return it && claveFoto(it) === img.getAttribute('data-k') ? { btn: btn, it: it } : null;
+  }
+  elRes.addEventListener('load', function (ev) {
+    var img = ev.target;
+    if (!img.classList || !img.classList.contains('foto__img')) return;
+    var f = fichaDeImg(img);
+    if (f && img.getAttribute('src') === urlPublicada(f.it)) FOTO_PUBLICADA[claveFoto(f.it)] = 'ok';
+  }, true);
+  elRes.addEventListener('error', function (ev) {
+    var img = ev.target;
+    if (!img.classList || !img.classList.contains('foto__img')) return;
+    var f = fichaDeImg(img);
+    if (!f) return;
+    var k = claveFoto(f.it), i = f.btn.getAttribute('data-i');
+    if (img.getAttribute('src') === urlPublicada(f.it)) {
+      FOTO_PUBLICADA[k] = 'no';
+      f.btn.outerHTML = recuadroFoto(f.it, i);
+    } else {
+      // tampoco esta la del diseño: queda el boton para agregarla
+      f.btn.outerHTML = recuadroFoto(f.it, i, true);
+    }
+  }, true);
+
   /* ---------- eventos ---------- */
 
   elQ.addEventListener('input', render);
@@ -1300,6 +1542,15 @@
   });
 
   elRes.addEventListener('click', function (ev) {
+    var botonFoto = ev.target.closest('.foto[data-foto]');
+    if (botonFoto) {
+      var deFoto = ULTIMO_RENDER[parseInt(botonFoto.getAttribute('data-i'), 10)];
+      if (!deFoto) return;
+      if (botonFoto.getAttribute('data-foto') === 'agregar') pedirFoto(deFoto);
+      else abrirFoto(deFoto);
+      return;
+    }
+
     var chip = ev.target.closest('.desc[data-desc]');
     if (chip) {
       var elegido = ULTIMO_RENDER[parseInt(chip.getAttribute('data-i'), 10)];
@@ -1379,5 +1630,7 @@
   elSubir.href = elSubirPrecios.href =
     'https://github.com/' + CONFIG.repo + '/upload/' + CONFIG.rama + '/data';
 
+  // Las fotos guardadas en este equipo se leen en paralelo con el stock
+  cargarFotosLocales().then(function () { if (DATOS.length) render(); });
   cargar();
 })();
