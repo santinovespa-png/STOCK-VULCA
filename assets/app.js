@@ -50,10 +50,13 @@
       // Sportrak: el archivo se llama como el codigo del diseño (SP716.jpg)
       disenos: ['SP708', 'SP716', 'SP726', 'SP758', 'SP766', 'SP778',
                 'SP786', 'SP788', 'SP789', 'SP796', 'SP799'],
-      // El resto: el nombre del diseño (o parte) -> archivo. Si dos entran,
-      // gana la mas larga, asi "DURATRAC RT" le gana a "DURATRAC".
+      // El resto: el nombre del diseño -> archivo. Se compara palabra por palabra
+      // (PERF = PERFORMANCE) y no toma la generacion siguiente: "EFFICIENTGRIP
+      // PERFORMANCE" no le pone su foto a "EFFICIENTGRIP PERFORMANCE 2".
+      // Si dos entran, gana la mas larga, asi "DURATRAC RT" le gana a "DURATRAC".
       porDiseno: {
-        'ASSURANCE MAXLIFE': 'ASSURANCE-MAXLIFE.jpg'
+        'ASSURANCE MAXLIFE': 'ASSURANCE-MAXLIFE.jpg',
+        'EFFICIENTGRIP PERFORMANCE': 'EFFICIENTGRIP-PERFORMANCE.jpg'
       }
     },
     // Donde vive la pagina, para el boton "Subir el stock"
@@ -738,13 +741,30 @@
   function fotoDiseno(it) {
     if (it.codigoSP && CONFIG.fotos.disenos.indexOf(it.codigoSP) >= 0)
       return CONFIG.fotos.carpeta + it.codigoSP + '.jpg';
-    var mapa = CONFIG.fotos.porDiseno || {}, k = key(it.diseno), mejor = '', largo = 0, nom, kk;
+    var mapa = CONFIG.fotos.porDiseno || {}, ps = palabrasDiseno(it.diseno), mejor = '', largo = 0, nom;
     for (nom in mapa) {
       if (!mapa.hasOwnProperty(nom)) continue;
-      kk = key(nom);
-      if (kk && k.indexOf(kk) >= 0 && kk.length > largo) { largo = kk.length; mejor = mapa[nom]; }
+      var pn = palabrasDiseno(nom);
+      if (pn.length > largo && contienePalabras(ps, pn)) { largo = pn.length; mejor = mapa[nom]; }
     }
     return mejor ? CONFIG.fotos.carpeta + mejor : '';
+  }
+
+  // "EFFICIENTGRIP PERF. 91H" -> [EFFICIENTGRIP, PERFORMANCE, 91H]
+  function palabrasDiseno(t) {
+    return norm(t).replace(/[^A-Z0-9]+/g, ' ').trim().split(' ').map(function (w) {
+      return ABREVIA[w] || w;
+    });
+  }
+  // Las palabras del nombre, seguidas y en orden, y que despues no venga un
+  // numero suelto de generacion (el "2" de PERFORMANCE 2)
+  function contienePalabras(ps, pn) {
+    for (var i = 0; i + pn.length <= ps.length; i++) {
+      var j = 0;
+      while (j < pn.length && ps[i + j] === pn[j]) j++;
+      if (j === pn.length && !/^\d$/.test(ps[i + j] || '')) return true;
+    }
+    return false;
   }
 
   /* ---------- fotos por medida ---------- */
