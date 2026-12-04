@@ -56,7 +56,8 @@
       // Si dos entran, gana la mas larga, asi "DURATRAC RT" le gana a "DURATRAC".
       porDiseno: {
         'ASSURANCE MAXLIFE': 'ASSURANCE-MAXLIFE.jpg',
-        'EFFICIENTGRIP PERFORMANCE': 'EFFICIENTGRIP-PERFORMANCE.jpg'
+        'EFFICIENTGRIP PERFORMANCE': 'EFFICIENTGRIP-PERFORMANCE.jpg',
+        'EFFICIENTGRIP SUV': 'EFFICIENTGRIP-SUV.jpg'
       }
     },
     // Donde vive la pagina, para el boton "Subir el stock"
