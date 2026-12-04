@@ -57,7 +57,7 @@
     },
     // Donde vive la pagina, para el boton "Subir el stock"
     repo: 'santinovespa-png/STOCK-VULCA',
-    rama: 'claude/affectionate-bell-pbcjj5',
+    rama: 'main',
     // Misma cubierta con codigo distinto en el stock y en la lista de precios.
     // Izquierda: codigo del stock. Derecha: codigo de la lista. Confirmadas una por una.
     equivalencias: {
