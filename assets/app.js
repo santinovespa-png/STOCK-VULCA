@@ -65,7 +65,9 @@
         'ASSURANCE MAXLIFE': 'ASSURANCE-MAXLIFE.jpg',
         'EFFICIENTGRIP PERFORMANCE': 'EFFICIENTGRIP-PERFORMANCE.jpg',
         'EFFICIENTGRIP SUV': 'EFFICIENTGRIP-SUV.jpg',
-        'KELLY EDGE TOURING 2': 'KELLY-EDGE-TOURING-2.jpg'
+        'KELLY EDGE TOURING 2': 'KELLY-EDGE-TOURING-2.jpg',
+        'KELLY EDGE SPORT 2': 'KELLY-EDGE-SPORT-2.jpg',
+        'KELLY EDGE SPORT2': 'KELLY-EDGE-SPORT-2.jpg'      // el reporte a veces lo escribe pegado
       }
     },
     // Donde vive la pagina, para el boton "Subir el stock"
