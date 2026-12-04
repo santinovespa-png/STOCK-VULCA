@@ -81,7 +81,8 @@
         'EAGLE SPORT 2': 'EAGLE-SPORT-2.jpg',
         'EAGLE F1 ASYMMETRIC 2': 'EAGLE-F1-ASYMMETRIC-2.jpg',
         'EAGLE F1 ASYMMETRIC 5': 'EAGLE-F1-ASYMMETRIC-5.jpg',
-        'EAGLE F1 ASYMMETRIC 6': 'EAGLE-F1-ASYMMETRIC-6.jpg'
+        'EAGLE F1 ASYMMETRIC 6': 'EAGLE-F1-ASYMMETRIC-6.jpg',
+        'ARGOS AX5': 'ARGOS-AX5.jpg'
       }
     },
     // Donde vive la pagina, para el boton "Subir el stock"
