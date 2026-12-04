@@ -64,7 +64,8 @@
       porDiseno: {
         'ASSURANCE MAXLIFE': 'ASSURANCE-MAXLIFE.jpg',
         'EFFICIENTGRIP PERFORMANCE': 'EFFICIENTGRIP-PERFORMANCE.jpg',
-        'EFFICIENTGRIP SUV': 'EFFICIENTGRIP-SUV.jpg'
+        'EFFICIENTGRIP SUV': 'EFFICIENTGRIP-SUV.jpg',
+        'KELLY EDGE TOURING 2': 'KELLY-EDGE-TOURING-2.jpg'
       }
     },
     // Donde vive la pagina, para el boton "Subir el stock"
