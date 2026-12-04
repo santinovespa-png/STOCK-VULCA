@@ -76,7 +76,8 @@
         'WRANGLER TERRITORY AT': 'WRANGLER-TERRITORY-AT.jpg',
         'WRANGLER TERRITORY HT': 'WRANGLER-TERRITORY-HT.jpg',
         'WRANGLER TERRITORY RT': 'WRANGLER-TERRITORY-RT.jpg',
-        'WRANGLER WORKHORSE AT': 'WRANGLER-WORKHORSE-AT.jpg'
+        'WRANGLER WORKHORSE AT': 'WRANGLER-WORKHORSE-AT.jpg',
+        'EAGLE TOURING': 'EAGLE-TOURING.jpg'
       }
     },
     // Donde vive la pagina, para el boton "Subir el stock"
