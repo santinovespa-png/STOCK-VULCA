@@ -68,7 +68,8 @@
         'KELLY EDGE TOURING 2': 'KELLY-EDGE-TOURING-2.jpg',
         'KELLY EDGE SPORT 2': 'KELLY-EDGE-SPORT-2.jpg',
         'KELLY EDGE SPORT2': 'KELLY-EDGE-SPORT-2.jpg',     // el reporte a veces lo escribe pegado
-        'KELLY EDGE SUV 2': 'KELLY-EDGE-SUV-2.jpg'
+        'KELLY EDGE SUV 2': 'KELLY-EDGE-SUV-2.jpg',
+        'WRANGLER ARMORTRAC': 'WRANGLER-ARMORTRAC.jpg'
       }
     },
     // Donde vive la pagina, para el boton "Subir el stock"
