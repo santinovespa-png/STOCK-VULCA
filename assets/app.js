@@ -53,6 +53,7 @@
       // El resto: el nombre del diseño (o parte) -> archivo. Si dos entran,
       // gana la mas larga, asi "DURATRAC RT" le gana a "DURATRAC".
       porDiseno: {
+        'ASSURANCE MAXLIFE': 'ASSURANCE-MAXLIFE.jpg'
       }
     },
     // Donde vive la pagina, para el boton "Subir el stock"
