@@ -71,7 +71,8 @@
         'KELLY EDGE SUV 2': 'KELLY-EDGE-SUV-2.jpg',
         'WRANGLER ARMORTRAC': 'WRANGLER-ARMORTRAC.jpg',
         'WRANGLER DURATRAC RT': 'WRANGLER-DURATRAC-RT.jpg',
-        'WRANGLER DURTRAC RT': 'WRANGLER-DURATRAC-RT.jpg'   // asi viene escrita una en el reporte
+        'WRANGLER DURTRAC RT': 'WRANGLER-DURATRAC-RT.jpg',  // asi viene escrita una en el reporte
+        'WRANGLER FORTITUDE': 'WRANGLER-FORTITUDE.jpg'
       }
     },
     // Donde vive la pagina, para el boton "Subir el stock"
