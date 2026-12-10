@@ -85,6 +85,16 @@
         'ARGOS AX5': 'ARGOS-AX5.jpg'
       }
     },
+    // Stock en vivo: el puente de la PC del local lee el sistema y lo manda a
+    // Supabase; la pagina lo consulta cada pocos segundos y se actualiza sola.
+    // url: Project URL de Supabase. clave: la clave publica (publishable/anon),
+    // que solo deja LEER el stock. Con las dos vacias se usan los Excel de data/.
+    vivo: {
+      url: '',
+      clave: '',
+      cadaSegundos: 15,     // cada cuanto pregunta si hubo cambios
+      avisarMinutos: 5      // si el puente no se reporta en ese tiempo, se avisa
+    },
     // Donde vive la pagina, para el boton "Subir el stock"
     repo: 'santinovespa-png/STOCK-VULCA',
     rama: 'main',
@@ -348,6 +358,7 @@
 
     var it = {
       codigo: digitos(val('codigo')),
+      codigoProvee: digitos(val('codigoProvee')),
       marca: marca,
       diseno: diseno,
       medida: an.medida,
@@ -562,6 +573,7 @@
     var lista = listas.ruta || listas.mdp;
     if (!it.codigo || !lista) return null;
     var cands = [it.codigo], i, eq;
+    if (it.codigoProvee) cands.unshift(it.codigoProvee);   // si el sistema lo trae, va primero
     if (listas.puente && listas.puente[it.codigo]) cands.push(listas.puente[it.codigo]);
     for (i = cands.length - 1; i >= 0; i--) {
       eq = CONFIG.equivalencias[cands[i]];
@@ -1134,6 +1146,7 @@
   // para que no parezca que la pagina se rompio.
   function avisarMarcasQueFaltan(items) {
     if (!elFaltan) return;
+    if (VIVO.ok) { elFaltan.hidden = true; return; }
     var marcas = Object.keys(CONFIG.stockPorMarca || {});
     if (!marcas.length || !items.length) { elFaltan.hidden = true; return; }
     var hay = {};
@@ -1238,6 +1251,12 @@
       if (extra.fecha) fecha = extra.fecha;
     }
 
+    // Con el stock en vivo, lo publicado es lo que mando el puente
+    if (libros.vivo) {
+      items = items.concat(libros.vivo.filter(function (it) { return !propias[it.marca]; }));
+      return { items: items, demo: demo, fecha: fecha };
+    }
+
     var comb = libros.combinado && libros.combinado.wb ? libros.combinado : null;
 
     // De cada marca manda el archivo subido mas tarde: si el combinado es mas
@@ -1276,7 +1295,157 @@
     });
   }
 
+  /* ---------- stock en vivo (Supabase) ---------- */
+
+  var VIVO = { ok: false, version: 0, filas: {}, conexion: 0, desfase: 0,
+               listas: null, firma: '', timer: null, pidiendo: false };
+
+  function vivoConfigurado() {
+    return !!(CONFIG.vivo && CONFIG.vivo.url && CONFIG.vivo.clave);
+  }
+
+  // Pide solo lo que cambio desde la ultima version que tenemos.
+  // Devuelve true si cambio algo.
+  function pedirVivo() {
+    var v = CONFIG.vivo;
+    return fetch(v.url.replace(/\/+$/, '') + '/rest/v1/rpc/stock_cambios', {
+      method: 'POST', cache: 'no-store',
+      headers: { 'apikey': v.clave, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ desde: VIVO.version })
+    }).then(function (r) {
+      if (!r.ok) throw new Error('Stock en vivo: HTTP ' + r.status);
+      return r.json();
+    }).then(function (d) {
+      if (!d || !d.filas || typeof d.version !== 'number') throw new Error('Stock en vivo: respuesta rara');
+      var cambio = !!d.completo;
+      if (d.completo) VIVO.filas = {};
+      d.filas.forEach(function (f) {
+        var k = f.codigo + '|' + f.articulo;
+        if (f.borrado) delete VIVO.filas[k]; else VIVO.filas[k] = f;
+        cambio = true;
+      });
+      VIVO.version = d.version;
+      VIVO.conexion = d.ultima_conexion ? Date.parse(d.ultima_conexion) : 0;
+      if (d.ahora) VIVO.desfase = Date.parse(d.ahora) - Date.now();
+      return cambio;
+    });
+  }
+
+  function itemsVivos() {
+    var items = [], mapa = { codigo: 0, articulo: 1, stock: 2, codigoProvee: 3 };
+    for (var k in VIVO.filas) {
+      if (!VIVO.filas.hasOwnProperty(k)) continue;
+      var f = VIVO.filas[k];
+      var it = armarItem([f.codigo, f.articulo, f.stock, f.codigo_provee || ''], mapa, f.marca);
+      if (it) items.push(it);
+    }
+    return items;
+  }
+
+  function claveFicha(it) { return it.marca + '|' + it.codigo + '|' + it.medida + '|' + it.diseno; }
+
+  // Lo que el vendedor ve de cada ficha: si no cambio, no se redibuja nada
+  function firmaDe(items) {
+    return items.map(function (it) { return claveFicha(it) + '|' + it.stockNum; }).sort().join('\n');
+  }
+
+  // Cartel de arriba: "En vivo 14:32" o, si el puente no se reporta, desde cuando
+  function pintarVivo() {
+    if (!VIVO.ok) return;
+    var edad = Date.now() + VIVO.desfase - VIVO.conexion;
+    var hora = '';
+    if (VIVO.conexion) {
+      var d = new Date(VIVO.conexion);
+      hora = d.toDateString() === new Date().toDateString()
+        ? d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })
+        : fechaLinda(VIVO.conexion);
+    }
+    var viejo = !VIVO.conexion || edad > CONFIG.vivo.avisarMinutos * 60000;
+    elUpd.classList.toggle('updated--vivo', !viejo);
+    elUpd.classList.toggle('updated--viejo', viejo);
+    elUpd.textContent = viejo ? 'Sin conexión desde ' + (hora || '—') : 'En vivo · ' + hora;
+    elUpd.title = viejo
+      ? 'El sistema no se reporta hace un rato: el stock puede no estar al día. ' +
+        'Fijate que la PC del puente esté prendida y con internet.'
+      : 'Stock tomado del sistema. Se actualiza solo cada ' + CONFIG.vivo.cadaSegundos + ' segundos.';
+  }
+
+  // Llego un cambio: se redibuja sin perder la busqueda, la marca elegida ni
+  // el descuento elegido en cada ficha.
+  function refrescarVivo() {
+    if (!elPrueba.hidden) return;                 // viendo una prueba: no se pisa
+    var nuevos = itemsVivos();
+    if (!nuevos.length) return;                   // nunca dejar la pagina en blanco
+    var firma = firmaDe(nuevos);
+    if (firma === VIVO.firma) return;
+    VIVO.firma = firma;
+    if (VIVO.listas) aplicarPrecios(nuevos, VIVO.listas);
+    var desc = {};
+    DATOS.forEach(function (it) { if (it.desc) desc[claveFicha(it)] = it.desc; });
+    nuevos.forEach(function (it) { var d = desc[claveFicha(it)]; if (d) it.desc = d; });
+    DATOS = nuevos;
+    avisarMarcasQueFaltan(nuevos);
+    pintarChips();
+    render();
+  }
+
+  function tickVivo() {
+    clearTimeout(VIVO.timer);
+    if (document.hidden || VIVO.pidiendo) { seguirVivo(); return; }   // pestaña oculta: no gasta
+    VIVO.pidiendo = true;
+    pedirVivo().then(function (cambio) {
+      if (!VIVO.ok && Object.keys(VIVO.filas).length) {
+        VIVO.ok = true;                            // arranco con Excel y ahora anda el vivo
+        elFaltan.hidden = true;
+        cambio = true;
+      }
+      if (cambio && VIVO.ok) refrescarVivo();
+    }).catch(function (e) {
+      // sin internet: el cartel avisa solo cuando pase el tiempo
+      if (window.console) console.warn('Stock en vivo:', e && e.message ? e.message : e);
+    })
+      .then(function () { VIVO.pidiendo = false; pintarVivo(); seguirVivo(); });
+  }
+  function seguirVivo() {
+    clearTimeout(VIVO.timer);
+    VIVO.timer = setTimeout(tickVivo, CONFIG.vivo.cadaSegundos * 1000);
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && vivoConfigurado() && VIVO.timer) tickVivo();
+  });
+
+  function copiaListas(listas, prueba) {
+    if (!prueba) return listas;
+    var c = {};
+    for (var k in listas) if (listas.hasOwnProperty(k)) c[k] = listas[k];
+    c[prueba.tipo] = prueba.lista;
+    if (prueba.vigencia) c.vigencia = prueba.vigencia;
+    return c;
+  }
+
   function cargar(prueba) {
+    if (!vivoConfigurado()) { cargarExcel(prueba); return; }
+    Promise.all([pedirVivo(), bajarPrecios()]).then(function (r) {
+      var items = itemsVivos();
+      if (!items.length) throw new Error('El stock en vivo todavía no tiene datos');
+      VIVO.ok = true;
+      VIVO.listas = r[1];
+      elUpd.classList.remove('updated--viejo', 'updated--vivo');
+      aplicar(items, false, '', copiaListas(r[1], prueba), prueba ? prueba.aviso : '');
+      VIVO.firma = firmaDe(DATOS);
+      pintarVivo();
+      seguirVivo();
+    }).catch(function () {
+      // Supabase no responde: se muestra el ultimo Excel y se sigue intentando
+      VIVO.ok = false;
+      elUpd.classList.remove('updated--viejo', 'updated--vivo');
+      elUpd.title = '';
+      cargarExcel(prueba);
+      seguirVivo();
+    });
+  }
+
+  function cargarExcel(prueba) {
     function intentarCSV(motivo) {
       fetch(CONFIG.csv + '?v=' + Date.now(), { cache: 'no-store' })
         .then(function (r) {
@@ -1297,11 +1466,9 @@
       .then(function (datos) {
         if (!datos.items.length) throw new Error('No se reconocieron columnas (falta MEDIDA).');
         return bajarPrecios().then(function (listas) {
-          if (prueba) {
-            listas[prueba.tipo] = prueba.lista;
-            if (prueba.vigencia) listas.vigencia = prueba.vigencia;
-          }
-          aplicar(datos.items, datos.demo, datos.fecha, listas, prueba ? prueba.aviso : '');
+          VIVO.listas = listas;
+          aplicar(datos.items, datos.demo, datos.fecha, copiaListas(listas, prueba),
+                  prueba ? prueba.aviso : '');
         });
       })
       .catch(function (e) { intentarCSV(e && e.message ? e.message : 'Error de lectura'); });
@@ -1330,7 +1497,8 @@
         'Los vendedores siguen viendo el publicado.'
       : '<strong>Estás viendo un stock de prueba de tu computadora</strong> ({total} medidas). ' +
         'Los vendedores siguen viendo el publicado.';
-    Promise.all([bajarLibrosStock(), bajarPrecios()]).then(function (r) {
+    var publicado = VIVO.ok ? Promise.resolve({ vivo: itemsVivos() }) : bajarLibrosStock();
+    Promise.all([publicado, bajarPrecios()]).then(function (r) {
       var datos = juntarStock(marca ? r[0] : { combinado: null, porMarca: [] }, extra);
       aplicar(datos.items, datos.demo, datos.fecha, r[1], aviso);
     });

@@ -8,6 +8,24 @@ se actualiza sola**, sin tocar nada de código.
 
 ---
 
+## 0. Stock en vivo desde el sistema
+
+La página puede tomar el stock **directo del sistema de facturación**, sin subir
+Excel: una venta se ve en la página entre 20 y 40 segundos después. Un programa chico
+en la PC del local (el **puente**, carpeta `puente/`) lee el stock de SQL Server y lo
+manda a una base en la nube (Supabase). La página la consulta sola cada 15 segundos.
+
+- Arriba a la izquierda dice **EN VIVO · 14:32** con un punto verde.
+- Si el puente se corta, pasa a naranja: **SIN CONEXIÓN DESDE 14:32**.
+- Si Supabase no responde, la página usa los Excel de `data/` como siempre: lo de
+  abajo sigue sirviendo de respaldo.
+
+Cómo instalarlo, paso a paso: [`puente/LEEME.md`](puente/LEEME.md).
+Mientras `vivo.url` y `vivo.clave` estén vacíos en `assets/app.js`, la página
+funciona igual que antes, con los Excel.
+
+---
+
 ## 1. Actualizar el stock del día
 
 **Desde la página, que es lo más cómodo:**
@@ -315,6 +333,8 @@ data/precios_mdp.xlsx   ← lista MDP, idem
 data/codigos.csv        ← puente entre el código del stock y el de la lista de precios
 data/precios_sportrak.csv ← precios Sportrak, sacados de sus PDF
 data/precios_roadking.csv ← precios Roadking por condición de pago, de su PDF
+puente/                 ← el puente del stock en vivo (va en la PC del local)
+supabase/stock_en_vivo.sql ← lo que se corre una vez en Supabase
 ```
 
 - Para cambiar el título de arriba, editá `index.html` (busque `STOCK VULCA`).

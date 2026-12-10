@@ -52,6 +52,19 @@ body{
   text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;
 }
 .updated--precios{background:transparent;color:#d8dbe1;border:1.5px solid #4a4d55;font-weight:700}
+/* Stock en vivo: punto verde que late; naranja si el puente dejo de reportarse */
+.updated--vivo::before{
+  content:"";display:inline-block;width:8px;height:8px;border-radius:50%;
+  background:#16a34a;margin-right:6px;vertical-align:1px;
+  box-shadow:0 0 0 0 rgba(22,163,74,.6);animation:latido 2s infinite;
+}
+.updated--viejo{background:#f59e0b;color:var(--negro)}
+@keyframes latido{
+  0%{box-shadow:0 0 0 0 rgba(22,163,74,.6)}
+  70%{box-shadow:0 0 0 6px rgba(22,163,74,0)}
+  100%{box-shadow:0 0 0 0 rgba(22,163,74,0)}
+}
+@media (prefers-reduced-motion:reduce){.updated--vivo::before{animation:none}}
 
 /* ===== Buscador ===== */
 .searchbar{

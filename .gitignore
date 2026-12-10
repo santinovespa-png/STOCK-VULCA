@@ -1,0 +1,6 @@
+# Puente: lo que queda solo en la PC del local (tiene claves y datos del sistema)
+puente/config.ini
+puente/puente.log*
+puente/explorar_resultado.txt
+puente/DETENER
+__pycache__/
