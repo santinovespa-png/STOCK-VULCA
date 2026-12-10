@@ -90,8 +90,8 @@
     // url: Project URL de Supabase. clave: la clave publica (publishable/anon),
     // que solo deja LEER el stock. Con las dos vacias se usan los Excel de data/.
     vivo: {
-      url: '',
-      clave: '',
+      url: 'https://jrbmlnjauvozhxgtvfqb.supabase.co',
+      clave: 'sb_publishable_V0G43Mx0drSC-vsNcdj55g_7009LN85',
       cadaSegundos: 15,     // cada cuanto pregunta si hubo cambios
       avisarMinutos: 5      // si el puente no se reporta en ese tiempo, se avisa
     },
