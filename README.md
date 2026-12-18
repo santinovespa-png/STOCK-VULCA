@@ -326,10 +326,23 @@ stock o precio).
 ### Mandar un precio por WhatsApp
 
 Cada precio es un atajo a WhatsApp. Tocando el bloque se manda **solo ese precio**, con el
-texto en este orden: **marca, medida, diseño y precio**.
+texto en este orden: **marca, medida, diseño** y, abajo, **la condición de pago con su
+precio**. Va la condición porque el precio depende de ella: sin eso, el cliente recibe un
+número suelto.
 
-- Tocás el bloque amarillo → `GOODYEAR 175/65 R14 ASSURANCE MAXLIFE 86H XL $ 98.193`
-- Tocás el negro → lo mismo pero con el precio MDP
+- Goodyear, bloque amarillo → `GOODYEAR 175/65 R14 ASSURANCE MAXLIFE 86H XL $ 98.193`
+- Goodyear, bloque negro → lo mismo con el precio MDP
+
+  **RUTA** y **MDP** no se nombran en el mensaje: son nuestras dos listas, no condiciones de
+  pago, y al cliente no le dicen nada. Si alguna vez querés que sí aparezcan, se sacan de
+  `tiposSinNombrar` en `assets/app.js`.
+
+- Roadking o una medida con condiciones cargadas a mano, tocando el bloque de 0/60:
+
+  ```
+  SPORTRAK 295/80 R22.5 SP398 STEER 152/149 K
+  0/60: $ 524.000
+  ```
 
 **Con foto.** Las cubiertas Sportrak tienen la foto de su diseño en `assets/cubiertas/`
 (`SP716.jpg`, `SP786.jpg`...), recortadas de los dos posters de Sportrak. Cuando el diseño

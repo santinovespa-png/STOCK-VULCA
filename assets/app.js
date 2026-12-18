@@ -50,6 +50,10 @@
                    { id: 'd60', etiqueta: '0/60' },
                    { id: 'd90', etiqueta: '0/90' }]
     },
+    // Al mandar el precio va tambien la condicion de pago que se toco (CONTADO,
+    // 0/60...). Estas dos no se nombran: son listas nuestras, no condiciones de
+    // pago, y al cliente no le dicen nada.
+    tiposSinNombrar: ['ruta', 'mdp'],
     // Descuentos encadenados: cada uno se aplica sobre lo que quedo del anterior
     descuentos: [
       { id: '',    etiqueta: 'Lista', pasos: [] },
@@ -1314,9 +1318,13 @@
              ' aria-label="Copiar precio ' + etiqueta + ' de ' + esc(it.medida) + '">' + cuerpo + '</button>';
   }
 
+  // Lo que se manda y se copia: marca, medida y diseño, y abajo la condicion de
+  // pago que se toco con su precio, porque el precio depende de esa condicion.
   function textoParaCopiar(it, tipo) {
     var valor = conDescuento(it.precio[tipo], it.desc);
-    return [it.marca, it.medida, it.diseno].filter(Boolean).join(' ') + ' ' + fmtPesos(valor);
+    var cabeza = [it.marca, it.medida, it.diseno].filter(Boolean).join(' ');
+    var cond = CONFIG.tiposSinNombrar.indexOf(tipo) >= 0 ? '' : etiquetaDe(it, tipo);
+    return cabeza + (cond ? '\n' + cond + ': ' : ' ') + fmtPesos(valor);
   }
 
   function tarjeta(it, i) {
