@@ -30,6 +30,19 @@
     sportrak: 'data/precios_sportrak.csv',
     // Roadking manda un solo precio por medida pero tres segun la condicion de pago
     roadking: 'data/precios_roadking.csv',
+    // Precios cargados a mano desde la misma pagina, con el boton de cada ficha.
+    // CODIGO,MARCA,MEDIDA,DISENO,CONDICION,PRECIO,FECHA
+    manuales: 'data/precios_manuales.csv',
+    // Cuantas condiciones de pago se le pueden poner a una medida
+    maxCondiciones: 6,
+    // Los nombres que propone el boton "+ Agregar condicion de pago", en orden
+    condicionesSugeridas: ['CONTADO', '0/30', '0/60', '0/90', '0/120', '30/60/90'],
+    // Combinaciones listas, para no escribirlas a mano en cada medida
+    plantillasDePrecio: [
+      { etiqueta: 'RUTA + MDP', condiciones: ['RUTA', 'MDP'] },
+      { etiqueta: 'Contado + 0/60 + 0/90', condiciones: ['CONTADO', '0/60', '0/90'] },
+      { etiqueta: 'Un solo precio', condiciones: ['CONTADO'] }
+    ],
     // Que precios tiene cada marca. '' es lo que vale para todas las demas.
     tiposDePrecio: {
       '': [{ id: 'ruta', etiqueta: 'RUTA' }, { id: 'mdp', etiqueta: 'MDP' }],
@@ -84,6 +97,18 @@
         'EAGLE F1 ASYMMETRIC 6': 'EAGLE-F1-ASYMMETRIC-6.jpg',
         'ARGOS AX5': 'ARGOS-AX5.jpg'
       }
+    },
+    // Candado: sin la contraseña la pagina se ve igual pero sin nada para tocar.
+    // No es una caja fuerte (el hash esta a la vista de quien mire el codigo),
+    // alcanza para que ningun vendedor cambie un precio por error o de curioso.
+    // Para cambiarla: entra en modo admin y toca "Cambiar la contraseña";
+    // te da la linea nueva para pegar aca abajo.
+    admin: {
+      // sha256 de  sal + '|' + contraseña. La contraseña en si no va en ningun
+      // archivo del repositorio: este es el unico rastro y no se puede dar vuelta.
+      hash: '0c9fba0541f43b9b1a96347e35baa2306471918b6878a31628c2e744dd357a74',
+      sal: 'stock-vulca',
+      guardado: 'stock-vulca-admin'
     },
     // Donde vive la pagina, para el boton "Subir el stock"
     repo: 'santinovespa-png/STOCK-VULCA',
@@ -365,6 +390,9 @@
     it.modelo = nombreModelo(diseno);
     it.codigoSP = codigoDiseno(diseno);
     it.desc = '';
+    it.tipos = null;        // los precios cargados a mano, si esta medida tiene
+    it.manual = '';         // '' | 'local' | 'publicado'
+    it.manualFecha = '';
     it.txt = key(it.marca + it.diseno + it.medida + it.obs);
     it.dig = digitos(it.medida);
     return it;
@@ -555,6 +583,298 @@
     return n ? { mapa: mapa, vigencia: vigencia, cantidad: n } : null;
   }
 
+  /* ---------- modo administrador ---------- */
+
+  // SHA-256 propio, para no depender de que el navegador tenga crypto.subtle
+  // (que solo anda en https) ni de ninguna libreria de afuera.
+  var SHA_K = [
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+
+  function sha256(texto) {
+    function rotr(n, x) { return (x >>> n) | (x << (32 - n)); }
+    var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+             0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    var esc = encodeURIComponent(txt(texto)), msg = [], i, j;
+    for (i = 0; i < esc.length; i++) {
+      if (esc.charAt(i) === '%') { msg.push(parseInt(esc.substr(i + 1, 2), 16)); i += 2; }
+      else msg.push(esc.charCodeAt(i) & 0xff);
+    }
+    var bits = msg.length * 8;
+    msg.push(0x80);
+    while (msg.length % 64 !== 56) msg.push(0);
+    msg.push(0, 0, 0, 0, (bits >>> 24) & 255, (bits >>> 16) & 255, (bits >>> 8) & 255, bits & 255);
+    var w = new Array(64), a, b, c, d, e, f, g, h, t1, t2, s0, s1;
+    for (i = 0; i < msg.length; i += 64) {
+      for (j = 0; j < 16; j++)
+        w[j] = (msg[i + j * 4] << 24) | (msg[i + j * 4 + 1] << 16) |
+               (msg[i + j * 4 + 2] << 8) | msg[i + j * 4 + 3];
+      for (j = 16; j < 64; j++) {
+        s0 = rotr(7, w[j - 15]) ^ rotr(18, w[j - 15]) ^ (w[j - 15] >>> 3);
+        s1 = rotr(17, w[j - 2]) ^ rotr(19, w[j - 2]) ^ (w[j - 2] >>> 10);
+        w[j] = (w[j - 16] + s0 + w[j - 7] + s1) | 0;
+      }
+      a = H[0]; b = H[1]; c = H[2]; d = H[3]; e = H[4]; f = H[5]; g = H[6]; h = H[7];
+      for (j = 0; j < 64; j++) {
+        t1 = (h + (rotr(6, e) ^ rotr(11, e) ^ rotr(25, e)) + ((e & f) ^ (~e & g)) + SHA_K[j] + w[j]) | 0;
+        t2 = ((rotr(2, a) ^ rotr(13, a) ^ rotr(22, a)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    var hex = '';
+    for (i = 0; i < 8; i++) hex += ('0000000' + (H[i] >>> 0).toString(16)).slice(-8);
+    return hex;
+  }
+
+  function hashDeClave(clave) { return sha256(CONFIG.admin.sal + '|' + txt(clave)); }
+
+  var ADMIN = false;
+
+  // Queda abierto en este equipo hasta que se toque "Salir". Si se cambia la
+  // contraseña, lo guardado deja de coincidir y el equipo pide la nueva.
+  function leerAdminGuardado() {
+    try { return localStorage.getItem(CONFIG.admin.guardado) === CONFIG.admin.hash; }
+    catch (e) { return false; }
+  }
+  function anotarAdmin(si) {
+    try {
+      if (si) localStorage.setItem(CONFIG.admin.guardado, CONFIG.admin.hash);
+      else localStorage.removeItem(CONFIG.admin.guardado);
+    } catch (e) { /* sin permiso: vale hasta cerrar la pagina */ }
+  }
+
+  /* ---------- precios cargados a mano desde la pagina ---------- */
+
+  // Cada ficha puede tener sus propios precios, cargados con el boton de abajo de
+  // la ficha. Sirven para las medidas que no estan en ninguna lista (camion,
+  // agricolas) y para corregir una de la lista. Quedan guardados en este equipo
+  // (localStorage) y, cuando se publican, viajan en data/precios_manuales.csv
+  // para que los vea el resto de los vendedores.
+  // Un registro es { filas: [{etiqueta, valor}], fecha, ref: {marca, medida, diseno} }.
+  // Un registro con filas vacias es "sacale el precio cargado a mano a esta medida".
+
+  var GUARDADO_PRECIOS = 'stock-vulca-precios';
+  var PRECIOS_LOCALES = {};      // cargados en este equipo, todavia sin publicar
+  var PRECIOS_PUBLICADOS = {};   // los que ya estan en data/precios_manuales.csv
+
+  // Clave de la ficha: el codigo del stock y, si no trae, marca + medida + diseño
+  function claveItem(it) {
+    return it.codigo || key(it.marca + ' ' + it.medida + ' ' + it.diseno);
+  }
+
+  function refDe(it) {
+    return { marca: it.marca || '', medida: it.medida || '', diseno: it.diseno || '' };
+  }
+
+  // Deja solo las filas con nombre y numero, sin pasarse del tope de condiciones
+  function filasLimpias(filas) {
+    var out = [], i, et, val;
+    if (!filas || !filas.length) return out;
+    for (i = 0; i < filas.length && out.length < CONFIG.maxCondiciones; i++) {
+      et = txt(filas[i] && filas[i].etiqueta);
+      val = aNumero(filas[i] && filas[i].valor);
+      if (!et || val === null || val < 0) continue;
+      out.push({ etiqueta: et, valor: val });
+    }
+    return out;
+  }
+
+  function mismasFilas(a, b) {
+    if (!a || !b || a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++)
+      if (norm(a[i].etiqueta) !== norm(b[i].etiqueta) ||
+          Math.round(a[i].valor) !== Math.round(b[i].valor)) return false;
+    return true;
+  }
+
+  // Etiquetas que ya tienen su color y su orden en la pagina
+  var IDS_FIJOS = { 'RUTA': 'ruta', 'MDP': 'mdp', 'CONTADO': 'contado', '0/60': 'd60', '0/90': 'd90' };
+
+  function idDeEtiqueta(etiqueta, i, usados) {
+    var k = norm(etiqueta).replace(/\s+/g, '');
+    var id = IDS_FIJOS[k] || ('m' + i);
+    while (usados[id]) id += 'x';
+    usados[id] = 1;
+    return id;
+  }
+
+  // Las dos formas de encontrar una ficha: por el codigo del stock y por el texto.
+  // La segunda salva el precio si algun dia cambia el codigo de esa cubierta.
+  function clavesDe(it) {
+    var k = claveItem(it), alt = key(it.marca + ' ' + it.medida + ' ' + it.diseno);
+    return (alt && alt !== k) ? [k, alt] : [k];
+  }
+
+  // El cargado en este equipo manda sobre el publicado
+  function buscarPrecio(it) {
+    var cs = clavesDe(it), i;
+    for (i = 0; i < cs.length; i++) {
+      if (PRECIOS_LOCALES.hasOwnProperty(cs[i])) return { reg: PRECIOS_LOCALES[cs[i]], local: true };
+      if (PRECIOS_PUBLICADOS[cs[i]]) return { reg: PRECIOS_PUBLICADOS[cs[i]], local: false };
+    }
+    return null;
+  }
+
+  // Pega los precios cargados a mano encima de los que salieron de las listas.
+  // Se guarda una copia de los de lista para poder volver atras sin recargar.
+  function aplicarManuales(items) {
+    var i, j, it, reg, filas, usados, id, hallado;
+    for (i = 0; i < items.length; i++) {
+      it = items[i];
+      if (!it.precioBase) it.precioBase = it.precio || {};
+      hallado = buscarPrecio(it);
+      reg = hallado ? hallado.reg : null;
+      filas = reg ? filasLimpias(reg.filas) : [];
+      if (!filas.length) {
+        it.precio = it.precioBase;
+        it.tipos = null;
+        it.manual = '';
+        it.manualFecha = '';
+        continue;
+      }
+      usados = {};
+      it.precio = {};
+      it.tipos = [];
+      for (j = 0; j < filas.length; j++) {
+        id = idDeEtiqueta(filas[j].etiqueta, j, usados);
+        it.tipos.push({ id: id, etiqueta: filas[j].etiqueta });
+        it.precio[id] = filas[j].valor;
+      }
+      it.manual = hallado.local ? 'local' : 'publicado';
+      it.manualFecha = reg.fecha || '';
+    }
+  }
+
+  function cargarPreciosLocales() {
+    var crudo = null, datos = null, k, reg;
+    try { crudo = localStorage.getItem(GUARDADO_PRECIOS); } catch (e) { return; }
+    if (!crudo) return;
+    try { datos = JSON.parse(crudo); } catch (e) { return; }
+    if (!datos || typeof datos !== 'object') return;
+    for (k in datos) {
+      if (!datos.hasOwnProperty(k) || !datos[k]) continue;
+      reg = datos[k];
+      PRECIOS_LOCALES[k] = { filas: filasLimpias(reg.filas), fecha: txt(reg.fecha),
+                             ref: reg.ref || {} };
+    }
+  }
+
+  function guardarPreciosLocales() {
+    try {
+      if (!Object.keys(PRECIOS_LOCALES).length) localStorage.removeItem(GUARDADO_PRECIOS);
+      else localStorage.setItem(GUARDADO_PRECIOS, JSON.stringify(PRECIOS_LOCALES));
+      return true;
+    } catch (e) { return false; }     // navegador sin permiso: valen hasta cerrar la pagina
+  }
+
+  // Lo que se publico y quedo igual que lo cargado aca ya no esta "sin publicar"
+  function limpiarYaPublicados() {
+    var cambio = false, k, pub, loc;
+    for (k in PRECIOS_LOCALES) {
+      if (!PRECIOS_LOCALES.hasOwnProperty(k)) continue;
+      pub = PRECIOS_PUBLICADOS[k]; loc = PRECIOS_LOCALES[k];
+      if (pub && mismasFilas(pub.filas, loc.filas)) { delete PRECIOS_LOCALES[k]; cambio = true; }
+      else if (!pub && !loc.filas.length) { delete PRECIOS_LOCALES[k]; cambio = true; }
+    }
+    if (cambio) guardarPreciosLocales();
+  }
+
+  // CODIGO,MARCA,MEDIDA,DISENO,CONDICION,PRECIO,FECHA
+  function leerPreciosManuales(texto) {
+    var filas = parsearCSV(texto), mapa = {}, n = 0, i, f, cond, val, clave, reg;
+    for (i = 0; i < filas.length; i++) {
+      f = filas[i];
+      cond = txt(f[4]); val = aNumero(f[5]);
+      if (!cond || val === null) continue;        // encabezado y renglones vacios
+      clave = digitos(f[0]) || key(txt(f[1]) + ' ' + txt(f[2]) + ' ' + txt(f[3]));
+      if (!clave) continue;
+      reg = mapa[clave];
+      if (!reg) reg = mapa[clave] = { filas: [], fecha: '',
+        ref: { marca: norm(f[1]), medida: norm(f[2]), diseno: norm(f[3]) } };
+      if (reg.filas.length >= CONFIG.maxCondiciones) continue;
+      reg.filas.push({ etiqueta: cond, valor: val });
+      if (!reg.fecha) reg.fecha = txt(f[6]);
+      n++;
+    }
+    // Cada medida queda tambien anotada por marca + medida + diseño, para que el
+    // precio no se pierda si el reporte le cambia el codigo a esa cubierta.
+    var alias = [], c;
+    for (c in mapa) {
+      if (!mapa.hasOwnProperty(c)) continue;
+      var r2 = mapa[c].ref || {};
+      var a = key(txt(r2.marca) + ' ' + txt(r2.medida) + ' ' + txt(r2.diseno));
+      if (a && a !== c && !mapa[a]) alias.push([a, mapa[c]]);
+    }
+    alias.forEach(function (par) { if (!mapa[par[0]]) mapa[par[0]] = par[1]; });
+    return n ? { mapa: mapa, cantidad: n } : null;
+  }
+
+  function campoCSV(v) {
+    var s = txt(v);
+    return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  function hoyTexto() {
+    var d = new Date(), dos = function (n) { return (n < 10 ? '0' : '') + n; };
+    return dos(d.getDate()) + '/' + dos(d.getMonth() + 1) + '/' + d.getFullYear();
+  }
+
+  // Todo junto para armar el archivo: lo publicado mas lo de este equipo, que manda
+  function preciosParaPublicar() {
+    var todo = {}, k;
+    for (k in PRECIOS_PUBLICADOS)
+      if (PRECIOS_PUBLICADOS.hasOwnProperty(k) && PRECIOS_PUBLICADOS[k].filas.length)
+        todo[k] = PRECIOS_PUBLICADOS[k];
+    for (k in PRECIOS_LOCALES) {
+      if (!PRECIOS_LOCALES.hasOwnProperty(k)) continue;
+      if (PRECIOS_LOCALES[k].filas.length) todo[k] = PRECIOS_LOCALES[k];
+      else delete todo[k];                        // se saco el precio de esa medida
+    }
+    return todo;
+  }
+
+  function csvDePrecios() {
+    var todo = preciosParaPublicar(), claves = Object.keys(todo).sort();
+    var lineas = ['CODIGO,MARCA,MEDIDA,DISENO,CONDICION,PRECIO,FECHA'];
+    claves.forEach(function (k) {
+      var reg = todo[k], ref = reg.ref || {};
+      var codigo = /^\d+$/.test(k) ? k : '';     // sin codigo se cruza por marca + medida + diseño
+      reg.filas.forEach(function (fila) {
+        lineas.push([codigo, ref.marca || '', ref.medida || '', ref.diseno || '',
+                     fila.etiqueta, Math.round(fila.valor), reg.fecha || hoyTexto()]
+                    .map(campoCSV).join(','));
+      });
+    });
+    return lineas.join('\n') + '\n';
+  }
+
+  function bajarArchivoTexto(nombre, texto) {
+    var blob = new Blob([texto], { type: 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = nombre;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+
+  // Igual que publicar una foto: se baja el archivo con el nombre justo y se abre
+  // GitHub en la carpeta data para arrastrarlo.
+  function publicarPrecios() {
+    if (!Object.keys(PRECIOS_LOCALES).length && !Object.keys(PRECIOS_PUBLICADOS).length) return false;
+    bajarArchivoTexto('precios_manuales.csv', csvDePrecios());
+    window.open('https://github.com/' + CONFIG.repo + '/upload/' + CONFIG.rama + '/data',
+                '_blank', 'noopener');
+    return true;
+  }
+
   // A que renglon de la lista de precios corresponde una ficha.
   // Prueba el codigo del stock, su equivalente de proveedor y las equivalencias
   // cargadas a mano, y solo acepta uno si la medida es la misma.
@@ -647,12 +967,15 @@
     return valor;
   }
 
-  function tiposDe(marca) {
-    return CONFIG.tiposDePrecio[marca] || CONFIG.tiposDePrecio[''];
+  // Que precios muestra una ficha: los que se le cargaron a mano, si tiene, y si
+  // no los que le corresponden a la marca.
+  function tiposDe(it) {
+    if (it && it.tipos && it.tipos.length) return it.tipos;
+    return CONFIG.tiposDePrecio[it ? it.marca : ''] || CONFIG.tiposDePrecio[''];
   }
 
   function tienePrecio(it) {
-    var t = tiposDe(it.marca);
+    var t = tiposDe(it);
     for (var i = 0; i < t.length; i++) if (it.precio[t[i].id] != null) return true;
     return false;
   }
@@ -674,7 +997,16 @@
       elEnvioConFoto = $('envioConFoto'), elEnvioSolo = $('envioSolo'), elEnvioNota = $('envioNota'),
       elFotoCaja = $('fotoCaja'), elFotoGrande = $('fotoGrande'), elFotoMedida = $('fotoMedida'),
       elFotoOrigen = $('fotoOrigen'), elFotoCambiar = $('fotoCambiar'), elFotoPublicar = $('fotoPublicar'),
-      elFotoQuitar = $('fotoQuitar'), elFotoNota = $('fotoNota'), elFotoInput = $('fotoInput');
+      elFotoQuitar = $('fotoQuitar'), elFotoNota = $('fotoNota'), elFotoInput = $('fotoInput'),
+      elPrecCaja = $('precioCaja'), elPrecMedida = $('precioMedida'), elPrecFilas = $('precioFilas'),
+      elPrecPlant = $('precioPlantillas'),
+      elPrecAgregar = $('precioAgregar'), elPrecGuardar = $('precioGuardar'),
+      elPrecPublicar = $('precioPublicar'), elPrecQuitar = $('precioQuitar'),
+      elPrecNota = $('precioNota'), elPrecPend = $('preciosPend'),
+      elPubPrecios = $('publicarPrecios'), elBorrarPrecios = $('borrarPrecios'),
+      elAdmCaja = $('adminCaja'), elAdmClave = $('adminClave'), elAdmEntrar = $('adminEntrar'),
+      elAdmNota = $('adminNota'), elAdmSalir = $('adminSalir'), elAdmCambiar = $('adminCambiar'),
+      elAdmLinea = $('adminLinea'), elAdmChip = $('adminChip');
 
   function mostrar(el, html) {
     if (html === undefined) { el.hidden = true; return; }
@@ -800,9 +1132,7 @@
   var FOTOS_LOCALES = {};   // clave -> URL de la foto guardada en este celular / compu
   var FOTO_PUBLICADA = {};  // clave -> 'ok' | 'no' segun si existe en assets/fotos/
 
-  function claveFoto(it) {
-    return it.codigo || key(it.marca + ' ' + it.medida + ' ' + it.diseno);
-  }
+  function claveFoto(it) { return claveItem(it); }
   function archivoFoto(it) { return claveFoto(it) + '.jpg'; }
   function urlPublicada(it) { return CONFIG.fotos.porMedida + archivoFoto(it); }
 
@@ -850,6 +1180,9 @@
     img.onerror = function () { delete BUSCANDO[k]; FOTO_PUBLICADA[k] = 'no'; };
     img.src = urlPublicada(it);
   }
+
+  var ICONO_LAPIZ = '<svg class="editarp__icono" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';
 
   var ICONO_CAMARA = '<svg class="foto__icono" viewBox="0 0 24 24" aria-hidden="true">' +
     '<path d="M9 3 7.2 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>';
@@ -944,7 +1277,7 @@
   // Cada precio es un boton: al tocarlo copia "MARCA DISEÑO MEDIDA $ PRECIO",
   // solo con ese precio, para mandarlo al cliente sin que vea el otro.
   function etiquetaDe(it, tipo) {
-    var ts = tiposDe(it.marca);
+    var ts = tiposDe(it);
     for (var i = 0; i < ts.length; i++) if (ts[i].id === tipo) return ts[i].etiqueta;
     return tipo.toUpperCase();
   }
@@ -955,11 +1288,13 @@
            (d.pasos.length ? ' <span class="precio__desc">-' + d.etiqueta + '</span>' : '');
   }
 
-  function bloquePrecio(it, tipo, i) {
+  // pos: el lugar que ocupa en la ficha, de ahi sale el color (amarillo, negro, gris)
+  function bloquePrecio(it, tipo, i, pos) {
     var etiqueta = etiquetaDe(it, tipo);
     var valor = it.precio[tipo];
+    var color = ' precio--c' + (pos % 3);
     if (valor == null) {
-      return '<div class="precio precio--' + tipo + ' precio--sin">' +
+      return '<div class="precio precio--' + tipo + color + ' precio--sin">' +
                '<span class="precio__tag">' + etiqueta + '</span>' +
                '<span class="precio__valor precio__valor--vacio">A confirmar</span>' +
              '</div>';
@@ -967,7 +1302,7 @@
     var cuerpo = '<span class="precio__tag">' + etiquetaPrecio(it, tipo) +
                    (CONFIG.whatsapp ? ICONO_WA : ICONO_COPIAR) + '</span>' +
                  '<span class="precio__valor">' + fmtPesos(conDescuento(valor, it.desc)) + '</span>';
-    var comun = ' class="precio precio--' + tipo + '" data-i="' + i + '" data-precio="' + tipo + '"';
+    var comun = ' class="precio precio--' + tipo + color + '" data-i="' + i + '" data-precio="' + tipo + '"';
 
     if (CONFIG.whatsapp) {
       return '<a' + comun + ' href="' + esc(linkWhatsapp(textoParaCopiar(it, tipo))) + '"' +
@@ -1014,17 +1349,30 @@
     }
 
     // sin ningun precio cargado se muestra una sola franja, para no repetir "A confirmar"
-    var tipos = tiposDe(it.marca), precios;
+    var tipos = tiposDe(it), precios;
     if (!tienePrecio(it)) {
       precios = '<div class="precios precios--vacio">Precio a confirmar</div>';
     } else {
-      precios = '<div class="precios precios--' + tipos.length + '">';
-      for (var t = 0; t < tipos.length; t++) precios += bloquePrecio(it, tipos[t].id, i);
+      precios = '<div class="precios precios--' + tipos.length +
+                (tipos.length > 2 ? ' precios--compacto' : '') + '">';
+      for (var t = 0; t < tipos.length; t++) precios += bloquePrecio(it, tipos[t].id, i, t);
       precios += '</div>';
     }
 
+    var pie = !ADMIN ? '' :
+              '<div class="card__pie">' +
+                '<button type="button" class="editarp" data-editar="' + i + '"' +
+                  ' aria-label="' + (tienePrecio(it) ? 'Editar los precios' : 'Cargar el precio') +
+                  ' de ' + esc(it.medida) + '">' + ICONO_LAPIZ +
+                  (tienePrecio(it) ? 'Editar precios' : 'Cargar precio') + '</button>' +
+                (it.manual === 'local'
+                  ? '<span class="pie__tag pie__tag--sin">Sin publicar</span>'
+                  : it.manual === 'publicado'
+                    ? '<span class="pie__tag">Cargado a mano</span>' : '') +
+              '</div>';
+
     return '<article class="card' + (hayStock(it) ? '' : ' card--sin') + '">' +
-             cab + desc + precios +
+             cab + desc + precios + pie +
            '</article>';
   }
 
@@ -1091,6 +1439,10 @@
   function aplicar(items, demo, fecha, listas, aviso) {
     elAlert.hidden = true;
     var cuenta = listas ? aplicarPrecios(items, listas) : null;
+    PRECIOS_PUBLICADOS = (listas && listas.manuales) || {};
+    limpiarYaPublicados();
+    aplicarManuales(items);
+    pintarPendientes();
     if (aviso) {
       elPrueba.querySelector('.prueba__txt').innerHTML =
         aviso.replace('{n}', cuenta ? cuenta.puestos : 0).replace('{total}', items.length);
@@ -1189,12 +1541,14 @@
     pedidos.push(bajarTexto(CONFIG.codigos, leerPuente));
     pedidos.push(bajarTexto(CONFIG.sportrak, leerPreciosSportrak));
     pedidos.push(bajarTexto(CONFIG.roadking, leerPreciosRoadking));
+    pedidos.push(bajarTexto(CONFIG.manuales, leerPreciosManuales));
 
     return Promise.all(pedidos).then(function (res) {
       var listas = {
         ruta: null, mdp: null, puente: res[2],
         sportrak: res[3] ? res[3].mapa : null,
         roadking: res[4] ? res[4].mapa : null,
+        manuales: res[5] ? res[5].mapa : null,
         vigencia: '', vigenciaSP: res[3] ? res[3].vigencia : '',
         vigenciaRK: res[4] ? res[4].vigencia : ''
       };
@@ -1595,6 +1949,319 @@
     }
   }, true);
 
+  /* ---------- cartel para cargar precios a mano ---------- */
+
+  var PRECIO_IT = null;   // la ficha cuyos precios se estan editando
+
+  function notaPrecio(t) {
+    if (!t) { elPrecNota.hidden = true; return; }
+    elPrecNota.textContent = t;
+    elPrecNota.hidden = false;
+  }
+
+  function filaPrecioHTML(etiqueta, valor) {
+    return '<div class="pfila">' +
+             '<input class="pfila__cond" type="text" maxlength="18" value="' + esc(etiqueta) + '"' +
+               ' placeholder="CONTADO" aria-label="Condición de pago">' +
+             '<span class="pfila__peso" aria-hidden="true">$</span>' +
+             '<input class="pfila__val" type="text" inputmode="decimal" value="' + esc(valor) + '"' +
+               ' placeholder="0" aria-label="Precio">' +
+             '<button type="button" class="pfila__x" aria-label="Quitar esta condición">&times;</button>' +
+           '</div>';
+  }
+
+  // Los botones de arriba del cartel: arman las condiciones de una, sin escribirlas
+  function pintarPlantillas() {
+    var ps = CONFIG.plantillasDePrecio || [], html = '', i;
+    if (!elPrecPlant || !ps.length) return;
+    html = '<span class="ppresets__tit">Armar con</span>';
+    for (i = 0; i < ps.length; i++)
+      html += '<button type="button" class="ppreset" data-plantilla="' + i + '">' +
+                esc(ps[i].etiqueta) + '</button>';
+    elPrecPlant.innerHTML = html;
+  }
+
+  function pintarFilasPrecio(filas) {
+    var html = '', i;
+    for (i = 0; i < filas.length; i++) html += filaPrecioHTML(filas[i].etiqueta, filas[i].valor);
+    elPrecFilas.innerHTML = html;
+    elPrecAgregar.disabled = filas.length >= CONFIG.maxCondiciones;
+  }
+
+  // Lo que arranca mostrando el cartel: las condiciones que ya tiene la ficha,
+  // con su precio, estén cargadas a mano o salgan de la lista.
+  function filasDeFicha(it) {
+    var ts = tiposDe(it), out = [], i, v;
+    for (i = 0; i < ts.length; i++) {
+      v = it.precio[ts[i].id];
+      out.push({ etiqueta: ts[i].etiqueta, valor: v == null ? '' : String(Math.round(v)) });
+    }
+    return out;
+  }
+
+  function filasEnPantalla() {
+    var nodos = elPrecFilas.querySelectorAll('.pfila'), out = [], i;
+    for (i = 0; i < nodos.length; i++)
+      out.push({ etiqueta: txt(nodos[i].querySelector('.pfila__cond').value),
+                 valor: txt(nodos[i].querySelector('.pfila__val').value) });
+    return out;
+  }
+
+  function siguienteCondicion(filas) {
+    var usadas = {}, i, lista = CONFIG.condicionesSugeridas || [];
+    for (i = 0; i < filas.length; i++) usadas[norm(filas[i].etiqueta)] = 1;
+    for (i = 0; i < lista.length; i++) if (!usadas[norm(lista[i])]) return lista[i];
+    return '';
+  }
+
+  function abrirPrecio(it, nota) {
+    PRECIO_IT = it;
+    elPrecMedida.textContent = [it.marca, it.medida, it.diseno].filter(Boolean).join(' ');
+    pintarFilasPrecio(filasDeFicha(it));
+    elPrecQuitar.hidden = !it.manual;
+    if (nota) notaPrecio(nota);
+    else if (it.manual === 'local') {
+      notaPrecio('Cargado en este equipo' + (it.manualFecha ? ' el ' + it.manualFecha : '') +
+        ': por ahora lo ves solo vos. Tocá "Publicar para todos" para que lo vean todos los vendedores.');
+    } else if (it.manual === 'publicado') {
+      notaPrecio('Cargado a mano' + (it.manualFecha ? ' el ' + it.manualFecha : '') +
+        ': lo ven todos los vendedores.');
+    } else if (!tienePrecio(it)) {
+      notaPrecio('Esta medida no está en ninguna lista. Escribí el precio de cada condición de ' +
+        'pago: podés cambiarle el nombre (CONTADO, 0/60, 0/90…), sacar las que no uses con la × ' +
+        'y agregar más abajo.');
+    } else notaPrecio('Si cambiás un precio, esta medida deja de usar el de la lista y pasa a ' +
+        'mostrar el que cargues. También podés cambiarle el nombre a cada condición o agregar otras.');
+    elPrecCaja.hidden = false;
+  }
+
+  function cerrarPrecio() { elPrecCaja.hidden = true; PRECIO_IT = null; }
+
+  function guardarPrecio() {
+    var it = PRECIO_IT;
+    if (!it) return;
+    var crudas = filasEnPantalla(), i, et, vl;
+    for (i = 0; i < crudas.length; i++) {
+      et = txt(crudas[i].etiqueta); vl = txt(crudas[i].valor);
+      if (et && !vl) { notaPrecio('Falta el precio de "' + et + '". Escribilo, o sacá esa condición con la ×.'); return; }
+      if (!et && vl) { notaPrecio('Falta el nombre de la condición de pago de $ ' + vl + ' (CONTADO, 0/60...).'); return; }
+      if (et && vl && aNumero(vl) === null) {
+        notaPrecio('El precio de "' + et + '" no se entiende: escribí solo números, por ejemplo 118500.'); return;
+      }
+    }
+    var filas = filasLimpias(crudas);
+    if (!filas.length) { notaPrecio('Cargá al menos una condición de pago con su precio.'); return; }
+
+    var cs = clavesDe(it);
+    for (i = 1; i < cs.length; i++) delete PRECIOS_LOCALES[cs[i]];
+    PRECIOS_LOCALES[cs[0]] = { filas: filas, fecha: hoyTexto(), ref: refDe(it) };
+    var ok = guardarPreciosLocales();
+    aplicarManuales(DATOS);
+    pintarPendientes();
+    render();
+    abrirPrecio(it, ok
+      ? 'Listo: la ficha ya muestra ' + (filas.length === 1 ? 'ese precio' : 'esos precios') +
+        '. Por ahora los ves solo vos; tocá "Publicar para todos" para que los vean los demás.'
+      : 'Listo, pero este navegador no deja guardarlos: se borran al cerrar la página. ' +
+        'Publicalos para no perderlos.');
+  }
+
+  // Saca lo cargado a mano y la ficha vuelve a mostrar lo que diga la lista.
+  // Si estaba publicado, queda anotado para que salga del archivo al publicar.
+  function quitarPrecioManual() {
+    var it = PRECIO_IT;
+    if (!it) return;
+    var cs = clavesDe(it), estaba = it.manual, i;
+    for (i = 0; i < cs.length; i++) {
+      delete PRECIOS_LOCALES[cs[i]];
+      if (PRECIOS_PUBLICADOS[cs[i]] && PRECIOS_PUBLICADOS[cs[i]].filas.length)
+        PRECIOS_LOCALES[cs[i]] = { filas: [], fecha: hoyTexto(), ref: refDe(it) };
+    }
+    guardarPreciosLocales();
+    aplicarManuales(DATOS);
+    pintarPendientes();
+    render();
+    abrirPrecio(it, estaba === 'publicado'
+      ? 'Se sacó de esta ficha. Para que también se le saque al resto de los vendedores, ' +
+        'tocá "Publicar para todos".'
+      : 'Listo: la ficha vuelve a mostrar lo que diga la lista.');
+  }
+
+  function pintarPendientes() {
+    if (!elPrecPend) return;
+    var n = Object.keys(PRECIOS_LOCALES).length;
+    var hay = Object.keys(preciosParaPublicar()).length;
+    elPrecPend.innerHTML = n
+      ? 'Tenés <strong>' + n + '</strong> ' + (n === 1 ? 'medida tocada' : 'medidas tocadas') +
+        ' en este equipo, sin publicar.'
+      : (hay ? 'Hay <strong>' + hay + '</strong> ' + (hay === 1 ? 'medida' : 'medidas') +
+               ' con precio cargado a mano, ya publicadas.'
+             : 'Todavía no hay precios cargados a mano.');
+    if (elPubPrecios) elPubPrecios.disabled = !hay && !n;
+    if (elBorrarPrecios) elBorrarPrecios.disabled = !n;
+  }
+
+  // Cambia los nombres de las condiciones sin perder los precios ya escritos
+  elPrecPlant.addEventListener('click', function (ev) {
+    var b = ev.target.closest('.ppreset[data-plantilla]');
+    if (!b) return;
+    var p = (CONFIG.plantillasDePrecio || [])[parseInt(b.getAttribute('data-plantilla'), 10)];
+    if (!p) return;
+    var viejas = filasEnPantalla(), nuevas = [], i;
+    for (i = 0; i < p.condiciones.length && i < CONFIG.maxCondiciones; i++)
+      nuevas.push({ etiqueta: p.condiciones[i], valor: viejas[i] ? viejas[i].valor : '' });
+    pintarFilasPrecio(nuevas);
+    notaPrecio('');
+    elPrecFilas.querySelector('.pfila__val').focus();
+  });
+
+  elPrecAgregar.addEventListener('click', function () {
+    var filas = filasEnPantalla();
+    if (filas.length >= CONFIG.maxCondiciones) return;
+    filas.push({ etiqueta: siguienteCondicion(filas), valor: '' });
+    pintarFilasPrecio(filas);
+    var conds = elPrecFilas.querySelectorAll('.pfila');
+    if (conds.length) conds[conds.length - 1].querySelector('.pfila__val').focus();
+  });
+
+  elPrecFilas.addEventListener('click', function (ev) {
+    var x = ev.target.closest('.pfila__x');
+    if (!x) return;
+    var fila = x.closest('.pfila'), filas = filasEnPantalla();
+    var pos = Array.prototype.indexOf.call(elPrecFilas.querySelectorAll('.pfila'), fila);
+    if (pos >= 0) filas.splice(pos, 1);
+    if (!filas.length) filas.push({ etiqueta: siguienteCondicion([]), valor: '' });
+    pintarFilasPrecio(filas);
+  });
+
+  elPrecFilas.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter') { ev.preventDefault(); guardarPrecio(); }
+  });
+
+  elPrecGuardar.addEventListener('click', guardarPrecio);
+  elPrecQuitar.addEventListener('click', quitarPrecioManual);
+
+  elPrecPublicar.addEventListener('click', function () {
+    if (!publicarPrecios()) { notaPrecio('No hay precios cargados a mano para publicar.'); return; }
+    notaPrecio('Se bajó precios_manuales.csv y se abrió GitHub. Arrastrá ese archivo, sin ' +
+      'cambiarle el nombre, y apretá Commit changes. En un par de minutos lo ven todos.');
+  });
+
+  $('precioCerrar').addEventListener('click', cerrarPrecio);
+  elPrecCaja.addEventListener('click', function (ev) { if (ev.target === elPrecCaja) cerrarPrecio(); });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && !elPrecCaja.hidden) cerrarPrecio();
+  });
+
+  if (elPubPrecios) elPubPrecios.addEventListener('click', function () {
+    if (!publicarPrecios()) return;
+    elPrecPend.innerHTML = 'Se bajó <code>precios_manuales.csv</code> y se abrió GitHub. ' +
+      'Arrastrá ese archivo, sin cambiarle el nombre, y apretá <strong>Commit changes</strong>. ' +
+      'En un par de minutos lo ven todos los vendedores.';
+  });
+
+  if (elBorrarPrecios) elBorrarPrecios.addEventListener('click', function () {
+    if (!Object.keys(PRECIOS_LOCALES).length) return;
+    if (!window.confirm('¿Borrar los precios que cargaste en este equipo y todavía no publicaste?')) return;
+    PRECIOS_LOCALES = {};
+    guardarPreciosLocales();
+    aplicarManuales(DATOS);
+    pintarPendientes();
+    render();
+  });
+
+  /* ---------- candado: entrar y salir del modo administrador ---------- */
+
+  function pintarAdmin() {
+    if (ADMIN) document.body.classList.add('es-admin');
+    else document.body.classList.remove('es-admin');
+    if (elAdmChip) elAdmChip.hidden = !ADMIN;
+  }
+
+  function abrirAdmin() {
+    if (ADMIN || !elAdmCaja) return;
+    elAdmClave.value = '';
+    elAdmNota.hidden = true;
+    elAdmCaja.hidden = false;
+    setTimeout(function () { elAdmClave.focus(); }, 50);
+  }
+
+  function cerrarAdmin() { if (elAdmCaja) elAdmCaja.hidden = true; }
+
+  function entrarAdmin() {
+    if (hashDeClave(elAdmClave.value) !== CONFIG.admin.hash) {
+      elAdmNota.textContent = 'Esa no es la contraseña. Probá de nuevo.';
+      elAdmNota.hidden = false;
+      elAdmClave.select();
+      return;
+    }
+    ADMIN = true;
+    anotarAdmin(true);
+    pintarAdmin();
+    pintarPendientes();
+    render();
+    cerrarAdmin();
+  }
+
+  function salirAdmin() {
+    ADMIN = false;
+    anotarAdmin(false);
+    pintarAdmin();
+    render();
+    if (elAdmLinea) elAdmLinea.hidden = true;
+  }
+
+  if (elAdmEntrar) {
+    elAdmEntrar.addEventListener('click', entrarAdmin);
+    elAdmClave.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); entrarAdmin(); }
+    });
+    $('adminCerrar').addEventListener('click', cerrarAdmin);
+    elAdmCaja.addEventListener('click', function (ev) { if (ev.target === elAdmCaja) cerrarAdmin(); });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && !elAdmCaja.hidden) cerrarAdmin();
+    });
+  }
+  if (elAdmSalir) elAdmSalir.addEventListener('click', salirAdmin);
+  if (elAdmChip) elAdmChip.addEventListener('click', salirAdmin);
+
+  // Cambiar la contraseña: la pagina no puede escribirse sola, asi que calcula
+  // el hash nuevo y da la linea para pegar en assets/app.js.
+  if (elAdmCambiar) elAdmCambiar.addEventListener('click', function () {
+    var nueva = window.prompt('Contraseña nueva (anotala, no se puede recuperar):', '');
+    if (nueva === null) return;
+    nueva = txt(nueva);
+    if (nueva.length < 4) {
+      elAdmLinea.textContent = 'La contraseña tiene que tener al menos 4 caracteres.';
+      elAdmLinea.hidden = false;
+      return;
+    }
+    var linea = "hash: '" + hashDeClave(nueva) + "',";
+    copiar(linea);
+    elAdmLinea.innerHTML = 'Pegá esta línea en <code>assets/app.js</code>, dentro de ' +
+      '<code>admin:</code>, en lugar de la que empieza con <code>hash:</code> ' +
+      '(ya te quedó copiada):<br><br><code>' + esc(linea) + '</code><br><br>' +
+      'Hasta que no subas ese cambio, sigue valiendo la contraseña de ahora. ' +
+      'Cuando lo subas, todos los equipos vuelven a pedirla.';
+    elAdmLinea.hidden = false;
+  });
+
+  // Como se entra sin que haya un boton a la vista: cinco toques en el logo,
+  // o agregarle  #admin  a la direccion de la pagina.
+  function esDireccionAdmin() {
+    return /(^|[?&#])admin(=|&|$)/i.test(location.hash + location.search);
+  }
+  window.addEventListener('hashchange', function () { if (esDireccionAdmin()) abrirAdmin(); });
+
+  var GOLPES = 0, GOLPE_MS = 0;
+  var elLogo = document.querySelector('.brandmark');
+  if (elLogo) elLogo.addEventListener('click', function () {
+    var ahora = Date.now();
+    GOLPES = (ahora - GOLPE_MS < 1200) ? GOLPES + 1 : 1;
+    GOLPE_MS = ahora;
+    if (GOLPES >= 5) { GOLPES = 0; abrirAdmin(); }
+  });
+
   /* ---------- eventos ---------- */
 
   elQ.addEventListener('input', render);
@@ -1616,6 +2283,13 @@
   });
 
   elRes.addEventListener('click', function (ev) {
+    var botonPrecio = ev.target.closest('.editarp[data-editar]');
+    if (botonPrecio) {
+      var aEditar = ULTIMO_RENDER[parseInt(botonPrecio.getAttribute('data-editar'), 10)];
+      if (aEditar) abrirPrecio(aEditar);
+      return;
+    }
+
     var botonFoto = ev.target.closest('.foto[data-foto]');
     if (botonFoto) {
       var deFoto = ULTIMO_RENDER[parseInt(botonFoto.getAttribute('data-i'), 10)];
@@ -1633,7 +2307,7 @@
       var ficha = chip.closest('.card'), todos = ficha.querySelectorAll('.desc'), k;
       for (k = 0; k < todos.length; k++)
         todos[k].setAttribute('aria-pressed', todos[k].getAttribute('data-desc') === elegido.desc ? 'true' : 'false');
-      tiposDe(elegido.marca).forEach(function (tp) {
+      tiposDe(elegido).forEach(function (tp) {
         var bloque = ficha.querySelector('.precio--' + tp.id);
         if (!bloque || bloque.classList.contains('precio--sin')) return;
         bloque.querySelector('.precio__tag').innerHTML =
@@ -1703,6 +2377,14 @@
   // el boton de subir apunta a la carpeta data del repositorio
   elSubir.href = elSubirPrecios.href =
     'https://github.com/' + CONFIG.repo + '/upload/' + CONFIG.rama + '/data';
+
+  // Los precios cargados en este equipo se leen antes de pintar nada
+  ADMIN = leerAdminGuardado();
+  pintarAdmin();
+  if (!ADMIN && esDireccionAdmin()) abrirAdmin();
+  cargarPreciosLocales();
+  pintarPendientes();
+  pintarPlantillas();
 
   // Las fotos guardadas en este equipo se leen en paralelo con el stock
   cargarFotosLocales().then(function () { if (DATOS.length) render(); });

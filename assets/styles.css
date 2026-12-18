@@ -186,11 +186,14 @@ body{
 .precio__desc{font-size:11px;letter-spacing:.3px;opacity:.9}
 
 .precios{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--linea)}
-.precios--3{grid-template-columns:1fr 1fr 1fr}
-.precios--3 .precio{padding:9px 8px 11px}
-.precios--3 .precio__valor{font-size:17px;letter-spacing:-.4px}
-.precios--3 .precio__tag{font-size:12px;letter-spacing:.6px}
-.precios--3 .precio__icono{width:12px;height:12px}
+.precios--1{grid-template-columns:1fr}
+.precios--3,.precios--5,.precios--6{grid-template-columns:1fr 1fr 1fr}
+.precios--4{grid-template-columns:1fr 1fr}
+/* 3 o mas condiciones de pago: entran mas chicas */
+.precios--compacto .precio{padding:9px 8px 11px}
+.precios--compacto .precio__valor{font-size:17px;letter-spacing:-.4px}
+.precios--compacto .precio__tag{font-size:12px;letter-spacing:.6px}
+.precios--compacto .precio__icono{width:12px;height:12px}
 .precio{
   padding:10px 13px 12px;display:flex;flex-direction:column;gap:3px;min-width:0;
   font:inherit;text-align:left;border:0;margin:0;width:100%;
@@ -219,11 +222,40 @@ body{
 .precio--d60 .precio__tag{color:var(--amarillo)}
 .precio--d90{background:#4a4d55;color:#fff}
 .precio--d90 .precio__tag{color:#d8dbe1}
+/* El color de cada bloque sale del lugar que ocupa: amarillo, negro, gris.
+   Para RUTA/MDP y para las tres de Roadking da lo mismo que arriba; con las
+   condiciones cargadas a mano, sean las que sean, nunca quedan dos iguales juntas. */
+.precio--c0{background:var(--amarillo);color:var(--negro)}
+.precio--c0 .precio__tag{color:#6b5500}
+.precio--c1{background:var(--negro);color:#fff}
+.precio--c1 .precio__tag{color:var(--amarillo)}
+.precio--c2{background:#4a4d55;color:#fff}
+.precio--c2 .precio__tag{color:#d8dbe1}
 
 .precios--vacio{
   display:block;padding:11px 13px;background:#f6f7f9;color:var(--texto-2);
   font-size:12.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;
 }
+
+/* ---- pie de la ficha: cargar / editar precios ---- */
+.card__pie{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:7px 13px 8px;border-top:1px solid var(--linea);background:#fafbfc;
+}
+.editarp{
+  font:inherit;font-family:var(--display);font-size:13px;font-weight:700;letter-spacing:.7px;
+  text-transform:uppercase;line-height:1;cursor:pointer;display:inline-flex;align-items:center;gap:5px;
+  padding:6px 11px;border-radius:999px;border:1.5px solid var(--linea);
+  background:#fff;color:var(--texto-2);-webkit-tap-highlight-color:transparent;
+}
+.editarp:hover{border-color:var(--negro);color:var(--negro);background:#fff8d6}
+.editarp:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
+.editarp__icono{width:13px;height:13px;fill:currentColor}
+.pie__tag{
+  font-size:11px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;
+  padding:3px 8px;border-radius:999px;background:#eef0f3;color:var(--texto-2);margin-left:auto;
+}
+.pie__tag--sin{background:var(--ambar-bg);color:var(--ambar)}
 /* ===== Estados ===== */
 .empty{
   text-align:center;padding:42px 18px;color:var(--texto-2);
@@ -261,6 +293,7 @@ body{
   font-family:var(--display);font-size:23px;font-weight:700;letter-spacing:.5px;
   text-transform:uppercase;margin:0 0 10px;
 }
+.modal__tit--chico{font-size:19px;padding:2px 30px 0}
 .modal__foto{max-width:150px;max-height:170px;display:block;margin:0 auto 8px}
 .modal__foto--grande{max-width:100%;max-height:52vh;border-radius:10px}
 .modal__foto:not([src]),.modal__foto[src=""]{display:none}
@@ -275,6 +308,63 @@ body{
 .modal__nota{font-size:12.5px;color:var(--texto-2);margin:12px 0 0;line-height:1.4}
 .modal__nota--arriba{margin:0 0 4px}
 .modal__btn--quitar{border-color:#e3b3ae;color:var(--rojo)}
+.modal__caja--ancha{max-width:380px}
+
+/* ---- candado: lo que solo ve el administrador ---- */
+.solo-admin{display:none}
+body.es-admin .solo-admin{display:block}
+.updated--admin{
+  font:inherit;font-family:var(--display);font-size:11.5px;font-weight:700;letter-spacing:.6px;
+  text-transform:uppercase;cursor:pointer;background:var(--amarillo);color:var(--negro);
+  border:0;border-radius:999px;padding:5px 11px;
+}
+.adminclave{
+  font:inherit;font-size:17px;font-weight:700;text-align:center;width:100%;
+  padding:11px 10px;border-radius:10px;border:1.5px solid var(--linea);
+  background:#fff;color:var(--texto);
+}
+.adminclave:focus{outline:0;border-color:var(--negro)}
+
+/* ---- combinaciones listas del cartel de precios ---- */
+.ppresets{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 10px;text-align:left}
+.ppresets__tit{
+  font-family:var(--display);font-size:12.5px;font-weight:700;letter-spacing:.7px;
+  text-transform:uppercase;color:var(--texto-2);
+}
+.ppreset{
+  font:inherit;font-size:12px;font-weight:700;line-height:1;cursor:pointer;
+  padding:6px 10px;border-radius:999px;border:1.5px solid var(--linea);
+  background:#fff;color:var(--texto-2);-webkit-tap-highlight-color:transparent;
+}
+.ppreset:hover{border-color:var(--negro);color:var(--negro);background:#fff8d6}
+
+/* ---- filas del cartel de precios ---- */
+.pfilas{display:flex;flex-direction:column;gap:7px;margin:0 0 9px;text-align:left}
+.pfila{display:flex;align-items:center;gap:6px}
+.pfila__cond{
+  font:inherit;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;
+  width:40%;min-width:0;flex:1 1 40%;padding:9px 9px;border-radius:9px;
+  border:1.5px solid var(--linea);background:#fff;color:var(--texto);
+}
+.pfila__peso{font-size:14px;font-weight:800;color:var(--texto-2)}
+.pfila__val{
+  font:inherit;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;
+  width:0;flex:1 1 42%;min-width:0;padding:9px 9px;border-radius:9px;
+  border:1.5px solid var(--linea);background:#fff;color:var(--texto);
+}
+.pfila__cond:focus,.pfila__val:focus{outline:0;border-color:var(--negro)}
+.pfila__x{
+  flex:0 0 auto;width:30px;height:30px;border:0;border-radius:50%;cursor:pointer;
+  background:#eef0f3;color:var(--texto-2);font-size:19px;line-height:1;
+}
+.pfila__x:hover{background:var(--rojo-bg);color:var(--rojo)}
+.pmas{
+  font:inherit;font-size:13px;font-weight:700;cursor:pointer;width:100%;
+  padding:9px 10px;border-radius:9px;border:1.5px dashed #c9ccd3;
+  background:#fafbfc;color:var(--texto-2);
+}
+.pmas:hover{border-color:var(--negro);color:var(--negro)}
+.pmas[disabled]{opacity:.45;cursor:default}
 
 /* ===== Pie ===== */
 .foot{padding:18px 16px 34px;color:var(--texto-2);font-size:13px}
@@ -304,7 +394,13 @@ body{
   font-family:var(--display);font-size:17px;font-weight:700;letter-spacing:.6px;
   text-transform:uppercase;padding:10px 18px;border-radius:10px;
 }
+button.boton{font:inherit;font-family:var(--display);font-size:17px;font-weight:700;
+  letter-spacing:.6px;text-transform:uppercase;border:0;cursor:pointer}
 .boton:hover{background:#000}
+.boton--flojo{background:#fff;color:var(--texto-2);border:2px solid var(--linea)}
+.boton--flojo:hover{background:#f3f4f6;color:var(--negro)}
+.boton[disabled]{opacity:.45;cursor:default;pointer-events:none}
+.loader__botones{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .foot__small{font-size:11.5px;margin:14px 0 0;color:#8a919c}
 
 @media (max-width:560px){

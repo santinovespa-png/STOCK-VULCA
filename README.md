@@ -27,15 +27,16 @@ se actualiza sola**, sin tocar nada de código.
    separa solo en los tres archivos de arriba (`.github/separar_stock.py`), así
    nunca quedan dos archivos peleando por la misma marca. Si falta el stock de
    alguna marca, la página lo avisa con un cartel amarillo.
-2. Abajo de todo de la página, abrí **"Actualizar el stock"** y apretá el botón
+2. Abajo de todo de la página, abrí **"Actualizar stock y precios"** y apretá el botón
    **SUBIR EL STOCK A GITHUB**: se abre GitHub justo en la carpeta correcta.
 3. Arrastrá el archivo y apretá el botón verde **`Commit changes`**.
    (Al tener el mismo nombre, reemplaza el anterior.)
 4. Esperá ~1 minuto y recargá. Arriba a la izquierda vas a ver la fecha y hora
    de la última actualización.
 
-Hace falta estar con tu cuenta de GitHub. Los vendedores pueden abrir ese botón pero
-no pueden cambiar nada, porque GitHub no se lo permite.
+Hace falta estar con tu cuenta de GitHub. Y ese panel **solo lo ves vos**: los vendedores
+ni siquiera lo tienen en la página, porque está detrás de la contraseña
+(mirá "Modo administrador", más abajo).
 
 **Para probar antes de subir:** en esa misma sección, abajo, podés elegir un archivo de tu
 computadora —el stock o una lista de precios, se da cuenta sola de cuál es— y ver cómo
@@ -211,11 +212,95 @@ Si coinciden va una sola fecha; si no, agrupadas: `Precios GY 12/11/26 · SP/RK 
 - Dos productos distintos apuntan al mismo renglón de la lista. Ahí no se le pone precio a
   ninguno de los dos, para no arriesgar a mostrar el equivocado.
 
+A cualquiera de esas le podés cargar el precio a mano desde la ficha, con las condiciones de
+pago que quieras (mirá "Precios cargados a mano desde la página", acá abajo).
+
 Los precios se muestran redondeados al peso (la lista trae decimales).
+
+### Precios cargados a mano desde la página
+
+Las medidas que no están en ninguna lista —camión y ómnibus (22.5", 17.5"), agrícolas,
+cámaras, discontinuados— se pueden cargar **desde la misma página**, sin tocar archivos
+ni código. También sirve para corregir una medida que sí está en la lista.
+
+Lo ves solo vos, en **modo administrador**: abajo de cada ficha aparece el botón
+**CARGAR PRECIO** (o **EDITAR PRECIOS**, si esa medida ya tiene).
+
+1. Buscá la medida y tocá ese botón.
+2. Poné el **nombre de cada condición de pago y su precio**. Arriba hay tres combinaciones
+   listas para no escribirlas a mano: `RUTA + MDP`, `Contado + 0/60 + 0/90` y
+   `Un solo precio`. Con **+ Agregar condición de pago** llegás hasta **6**, y con la **×**
+   sacás las que no uses. El nombre lo elegís vos: CONTADO, 0/30, 0/60, 0/90, 30/60/90…
+3. **Guardar**: la ficha ya muestra esos precios, cada uno con su color y su botón de
+   WhatsApp, igual que los de la lista. Los descuentos de Sportrak se siguen aplicando.
+4. Por ahora están **solo en ese equipo** (la ficha dice `SIN PUBLICAR`). Cuando terminaste
+   de cargar todas, tocá **Publicar para todos** —en el cartel de la medida o en el panel de
+   abajo—: se baja **`data/precios_manuales.csv`** y se abre GitHub para arrastrarlo, igual
+   que el stock. En un par de minutos los ven todos los vendedores.
+
+El archivo que se baja trae **todos** los precios cargados a mano, los que ya estaban
+publicados y los nuevos, así que subirlo nunca borra lo de nadie. Formato:
+
+```
+CODIGO,MARCA,MEDIDA,DISENO,CONDICION,PRECIO,FECHA
+93234022,GOODYEAR,295/80 R22.5,G686 MSS/ MSS PLUS 152/148K,CONTADO,1250000,18/12/2026
+93234022,GOODYEAR,295/80 R22.5,G686 MSS/ MSS PLUS 152/148K,0/60,1320000,18/12/2026
+93234022,GOODYEAR,295/80 R22.5,G686 MSS/ MSS PLUS 152/148K,0/90,1390000,18/12/2026
+```
+
+Un renglón por condición de pago. Se puede editar a mano en GitHub si querés tocar un
+precio suelto. Se cruza con el stock por **código** y, si ese código cambiara alguna vez,
+por **marca + medida + diseño**, así el precio no se pierde.
+
+Para sacarle a una medida los precios cargados a mano y que vuelva a usar la lista, entrá a
+la ficha y tocá **Volver al precio de lista** (si estaba publicado, acordate de publicar de
+nuevo para que también se le saque al resto).
+
+Estos precios **mandan sobre los de la lista**: si una medida tiene precio cargado a mano,
+la ficha muestra ese y no el de Goodyear. Si querés volver atrás, es el botón de arriba.
 
 ---
 
-## 3. Cómo busca el vendedor
+## 3. Modo administrador
+
+Para que ningún vendedor cambie un precio —ni por error ni de curioso—, **todo lo que
+modifica datos está detrás de una contraseña**: el botón de cargar precios de cada ficha y
+el panel **"Actualizar stock y precios"** de abajo de todo. Sin la contraseña, la página se
+ve exactamente como siempre, pero sin nada para tocar.
+
+**Cómo entrás:**
+
+- **Cinco toques seguidos** en el logo **STOCK VULCA** de arriba a la izquierda, o
+- abrí la página con **`#admin`** al final de la dirección:
+  `https://santinovespa-png.github.io/STOCK-VULCA/#admin`
+
+Escribís la contraseña y listo. **La contraseña no se escribe acá**: este archivo se ve
+igual que la página, así que ponerla en el README sería lo mismo que no tener candado. La
+tenés aparte; si no te acordás, poné una nueva con el botón de abajo. Queda recordada en
+ese equipo hasta que toques **Salir**, así que la ponés una sola vez en tu celular y en tu
+compu. Mientras estás adentro, arriba a la derecha se ve un cartelito amarillo
+**MODO ADMIN · SALIR** para volver a cerrar.
+
+**Para cambiarla:** entrá en modo administrador, abajo de todo en **"Actualizar stock y
+precios"** → **"Modo administrador"** → **Cambiar la contraseña**. Te pide la nueva, te
+calcula la línea y te la deja copiada; pegala en `assets/app.js`, dentro de `admin:`, en
+lugar de la que empieza con `hash:`, y subí el cambio. Recién ahí empieza a valer, y todos
+los equipos vuelven a pedir la contraseña nueva.
+
+> La contraseña **no** se guarda en el código: va su huella (SHA-256), que no se puede dar
+> vuelta leyéndola. Pero el repositorio es público, así que esa huella la puede ver
+> cualquiera y, con una contraseña corta o fácil de adivinar, probarla hasta acertar.
+> Por eso: **usá una contraseña larga y que no uses en ningún otro lado**, y no la escribas
+> en ningún archivo del repositorio.
+>
+> Esto es una tranca para que nadie toque de más, no una caja fuerte. Lo que de verdad
+> protege los archivos es tu cuenta de GitHub: sin ella, el que saltee el candado puede
+> cargar precios en su propia pantalla, pero no puede publicarlos ni cambiarle nada
+> a nadie.
+
+---
+
+## 4. Cómo busca el vendedor
 
 Escribe en el buscador y los resultados aparecen al instante. Da lo mismo cómo
 escriba la medida:
@@ -282,7 +367,7 @@ el precio igual quedó copiado. Para volver a que solo copie, sin abrir WhatsApp
 
 ---
 
-## 4. Publicar la página (GitHub Pages)
+## 5. Publicar la página (GitHub Pages)
 
 Una sola vez:
 
@@ -298,7 +383,7 @@ Una sola vez:
 
 ---
 
-## 5. Archivos del proyecto
+## 6. Archivos del proyecto
 
 ```
 index.html          La página
@@ -315,6 +400,7 @@ data/precios_mdp.xlsx   ← lista MDP, idem
 data/codigos.csv        ← puente entre el código del stock y el de la lista de precios
 data/precios_sportrak.csv ← precios Sportrak, sacados de sus PDF
 data/precios_roadking.csv ← precios Roadking por condición de pago, de su PDF
+data/precios_manuales.csv ← precios cargados a mano desde la página (camión, agrícolas…)
 ```
 
 - Para cambiar el título de arriba, editá `index.html` (busque `STOCK VULCA`).
@@ -324,14 +410,15 @@ data/precios_roadking.csv ← precios Roadking por condición de pago, de su PDF
 
 ---
 
-## 6. Si algo no anda
+## 7. Si algo no anda
 
 | Qué pasa | Por qué |
 |---|---|
 | Dice *"No se pudo cargar el stock"* | No hay ningún archivo de stock en `data/`, o abriste el `index.html` haciendo doble clic en la PC (hay que entrar por el link de GitHub Pages). |
 | Sale *"Sin resultados"* | Probá con menos números (`175` en vez de `175/65R14`). |
 | Una medida no aparece | Fijate que esa fila tenga algo escrito en la columna del artículo. |
-| Una medida dice *"Precio a confirmar"* | Su código no está en la lista de precios. Mirá la sección "Precios". |
+| Una medida dice *"Precio a confirmar"* | Su código no está en la lista de precios. Podés cargárselo a mano desde la ficha: mirá "Precios cargados a mano desde la página". |
+| No veo el botón de cargar precios | Estás fuera del modo administrador. Cinco toques en el logo y poné la contraseña. |
 | No se actualizó | Esperá 1 minuto (GitHub tarda en publicar) y recargá. |
 
 Para probar un Excel antes de subirlo, al pie de la página está
