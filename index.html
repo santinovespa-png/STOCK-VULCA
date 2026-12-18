@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap">
 <!-- El ?v= obliga al navegador a bajar la version nueva: cambiarlo cada vez que se toca app.js o styles.css -->
-<link rel="stylesheet" href="assets/styles.css?v=202612181930">
+<link rel="stylesheet" href="assets/styles.css?v=202612182010">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23FFD100' stroke-width='4'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -148,7 +148,11 @@
         <strong>+ Agregar condici&oacute;n de pago</strong> sum&aacute;s hasta 6.</li>
       <li>Apret&aacute; <strong>Guardar</strong>: la ficha ya los muestra.</li>
       <li>Cuando est&eacute;n todas, <strong>Publicar para todos</strong>: se baja
-        <code>precios_manuales.csv</code> y se abre GitHub para arrastrarlo, igual que el stock.</li>
+        <code>precios_manuales.csv</code> y se abre GitHub para arrastrarlo, igual que el stock.
+        Si el navegador lo guard&oacute; como <code>precios_manuales (1).csv</code> porque ya lo
+        hab&iacute;as bajado antes, sub&iacute; ese igual: GitHub le deja el nombre bueno solo.</li>
+      <li>Esper&aacute; un minuto y record&aacute; la p&aacute;gina: el cartelito
+        <strong>SIN PUBLICAR</strong> se tiene que ir solo. Si sigue, el archivo no lleg&oacute;.</li>
     </ol>
     <p class="loader__nota" id="preciosPend"></p>
     <p class="loader__botones">
@@ -234,6 +238,6 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="assets/app.js?v=202612181930"></script>
+<script src="assets/app.js?v=202612182010"></script>
 </body>
 </html>

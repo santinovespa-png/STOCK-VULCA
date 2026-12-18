@@ -236,7 +236,14 @@ Lo ves solo vos, en **modo administrador**: abajo de cada ficha aparece el botó
 4. Por ahora están **solo en ese equipo** (la ficha dice `SIN PUBLICAR`). Cuando terminaste
    de cargar todas, tocá **Publicar para todos** —en el cartel de la medida o en el panel de
    abajo—: se baja **`data/precios_manuales.csv`** y se abre GitHub para arrastrarlo, igual
-   que el stock. En un par de minutos los ven todos los vendedores.
+   que el stock. Esperá un minuto, recargá, y el cartelito `SIN PUBLICAR` se va solo: ahí ya
+   lo ven todos los vendedores.
+
+> **Si ya lo bajaste antes**, el navegador guarda el segundo con otro nombre:
+> `precios_manuales (1).csv`. Subilo igual, no le cambies nada: GitHub le deja el nombre
+> bueno solo y borra las copias viejas
+> (`.github/workflows/renombrar-archivos.yml`), igual que con el stock. Tarda unos segundos
+> y queda un commit de `github-actions` avisando qué acomodó.
 
 El archivo que se baja trae **todos** los precios cargados a mano, los que ya estaban
 publicados y los nuevos, así que subirlo nunca borra lo de nadie. Formato:

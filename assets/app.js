@@ -2143,8 +2143,9 @@
 
   elPrecPublicar.addEventListener('click', function () {
     if (!publicarPrecios()) { notaPrecio('No hay precios cargados a mano para publicar.'); return; }
-    notaPrecio('Se bajó precios_manuales.csv y se abrió GitHub. Arrastrá ese archivo, sin ' +
-      'cambiarle el nombre, y apretá Commit changes. En un par de minutos lo ven todos.');
+    notaPrecio('Se bajó precios_manuales.csv y se abrió GitHub: arrastrá ese archivo y apretá ' +
+      'Commit changes. Si tu navegador lo guardó como "precios_manuales (1).csv" subilo igual, ' +
+      'que se acomoda solo. En un par de minutos lo ven todos.');
   });
 
   $('precioCerrar').addEventListener('click', cerrarPrecio);
@@ -2155,9 +2156,10 @@
 
   if (elPubPrecios) elPubPrecios.addEventListener('click', function () {
     if (!publicarPrecios()) return;
-    elPrecPend.innerHTML = 'Se bajó <code>precios_manuales.csv</code> y se abrió GitHub. ' +
-      'Arrastrá ese archivo, sin cambiarle el nombre, y apretá <strong>Commit changes</strong>. ' +
-      'En un par de minutos lo ven todos los vendedores.';
+    elPrecPend.innerHTML = 'Se bajó <code>precios_manuales.csv</code> y se abrió GitHub: ' +
+      'arrastrá ese archivo y apretá <strong>Commit changes</strong>. Si tu navegador lo guardó ' +
+      'como <code>precios_manuales (1).csv</code>, subilo igual: GitHub le deja el nombre bueno ' +
+      'solo, en menos de un minuto. Después recargá la página.';
   });
 
   if (elBorrarPrecios) elBorrarPrecios.addEventListener('click', function () {

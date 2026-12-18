@@ -58,6 +58,34 @@ jobs:
             mv -f "data/$lista" "data/$destino"
           done
 
+      - name: Acomodar el precios_manuales que baja el navegador
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          # Al bajar el archivo dos veces, el navegador lo guarda como
+          # "precios_manuales (1).csv". Si se sube asi, la pagina no lo encuentra:
+          # aca se le deja el nombre justo y se borran las copias viejas.
+          mejor=""; num=-1
+          for f in data/precios_manuales*.csv; do
+            base=$(basename "$f")
+            if [ "$base" = "precios_manuales.csv" ]; then continue; fi
+            n=$(printf '%s' "$base" | sed -n 's/^precios_manuales[^0-9]*\([0-9][0-9]*\).*$/\1/p')
+            if [ -z "$n" ]; then n=0; fi
+            if [ "$n" -ge "$num" ]; then num=$n; mejor=$f; fi
+          done
+          if [ -z "$mejor" ]; then
+            echo "No hay copias numeradas de precios_manuales: nada que acomodar."
+            exit 0
+          fi
+          echo "  $(basename "$mejor") -> precios_manuales.csv"
+          mv -f "$mejor" data/precios_manuales.csv
+          for f in data/precios_manuales*.csv; do
+            base=$(basename "$f")
+            if [ "$base" = "precios_manuales.csv" ]; then continue; fi
+            echo "  borro $base (copia vieja)"
+            rm -f "$f"
+          done
+
       - name: Separar el stock combinado en un archivo por marca
         run: |
           set -euo pipefail
