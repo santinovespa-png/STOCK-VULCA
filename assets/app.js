@@ -801,7 +801,7 @@
       clave = digitos(f[0]) || key(txt(f[1]) + ' ' + txt(f[2]) + ' ' + txt(f[3]));
       if (!clave) continue;
       reg = mapa[clave];
-      if (!reg) reg = mapa[clave] = { filas: [], fecha: '',
+      if (!reg) reg = mapa[clave] = { filas: [], fecha: '', clave: clave,
         ref: { marca: norm(f[1]), medida: norm(f[2]), diseno: norm(f[3]) } };
       if (reg.filas.length >= CONFIG.maxCondiciones) continue;
       reg.filas.push({ etiqueta: cond, valor: val });
@@ -833,10 +833,15 @@
 
   // Todo junto para armar el archivo: lo publicado mas lo de este equipo, que manda
   function preciosParaPublicar() {
-    var todo = {}, k;
-    for (k in PRECIOS_PUBLICADOS)
-      if (PRECIOS_PUBLICADOS.hasOwnProperty(k) && PRECIOS_PUBLICADOS[k].filas.length)
-        todo[k] = PRECIOS_PUBLICADOS[k];
+    var todo = {}, k, reg;
+    for (k in PRECIOS_PUBLICADOS) {
+      if (!PRECIOS_PUBLICADOS.hasOwnProperty(k)) continue;
+      reg = PRECIOS_PUBLICADOS[k];
+      // las medidas quedan anotadas dos veces (por codigo y por marca + medida +
+      // diseño); al archivo va una sola, la del codigo, o el renglon se repetiria
+      if (reg.clave && reg.clave !== k) continue;
+      if (reg.filas.length) todo[k] = reg;
+    }
     for (k in PRECIOS_LOCALES) {
       if (!PRECIOS_LOCALES.hasOwnProperty(k)) continue;
       if (PRECIOS_LOCALES[k].filas.length) todo[k] = PRECIOS_LOCALES[k];
