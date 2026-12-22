@@ -234,10 +234,12 @@ Lo ves solo vos, en **modo administrador**: abajo de cada ficha aparece el botó
 3. **Guardar**: la ficha ya muestra esos precios, cada uno con su color y su botón de
    WhatsApp, igual que los de la lista. Los descuentos de Sportrak se siguen aplicando.
 4. Por ahora están **solo en ese equipo** (la ficha dice `SIN PUBLICAR`). Cuando terminaste
-   de cargar todas, tocá **Publicar para todos** —en el cartel de la medida o en el panel de
-   abajo—: se baja **`data/precios_manuales.csv`** y se abre GitHub para arrastrarlo, igual
-   que el stock. Esperá un minuto, recargá, y el cartelito `SIN PUBLICAR` se va solo: ahí ya
-   lo ven todos los vendedores.
+   de cargar todas, tocá **Publicar para todos**, en el cartel de la medida o en el panel de
+   abajo. Si el panel dice **Conectado** (ver más abajo), se sube solo y el cartelito
+   `SIN PUBLICAR` se va al toque; los vendedores lo ven un minuto después, cuando GitHub
+   termina de publicar la página. Si no está conectado, se baja
+   **`data/precios_manuales.csv`** y se abre GitHub para arrastrarlo, igual que el stock:
+   esperá uno o dos minutos y recargá.
 
 > **Si ya lo bajaste antes**, el navegador guarda el segundo con otro nombre:
 > `precios_manuales (1).csv`. Subilo igual, no le cambies nada: GitHub le deja el nombre
@@ -265,6 +267,45 @@ nuevo para que también se le saque al resto).
 
 Estos precios **mandan sobre los de la lista**: si una medida tiene precio cargado a mano,
 la ficha muestra ese y no el de Goodyear. Si querés volver atrás, es el botón de arriba.
+
+#### Que se suban solos, sin pasar por GitHub
+
+Bajar el archivo y arrastrarlo a GitHub desde el celular es incómodo y se presta a
+confusión (es fácil recargar antes de que GitHub termine y creer que no se subió). Para
+evitarlo, la página puede escribir el archivo en el repositorio **sola**, con un permiso de
+GitHub que se carga **una vez** y queda guardado en ese equipo.
+
+En el panel de administrador, **Subir los precios sin pasar por GitHub** → **Conectar con
+GitHub**. Ahí están los pasos; en resumen, en
+`github.com/settings/personal-access-tokens/new`:
+
+| Campo | Qué poner |
+| --- | --- |
+| Token name | `Stock Vulca` |
+| Expiration | el plazo más largo que ofrezca (vencido, hay que rehacerlo) |
+| Repository access | *Only select repositories* → `STOCK-VULCA` |
+| Permissions → Repository permissions → **Contents** | **Read and write** |
+
+GitHub muestra una tira que arranca con `github_pat_` **una sola vez**: se pega en la
+página y se aprieta **Guardar y probar**. La página comprueba contra GitHub que el permiso
+sirva y que alcance para escribir; si solo deja leer, o no incluye el repositorio, lo avisa
+y no lo guarda.
+
+Desde ahí, **Publicar para todos** hace todo solo: lee el archivo que está publicado, le
+escribe encima el nuevo y deja un commit *"Precios cargados a mano desde la pagina"*. No se
+baja nada ni se abre GitHub, y la ficha deja de decir `SIN PUBLICAR` en el momento. Si
+alguien cambió el archivo justo en el medio, lo vuelve a pedir y lo reintenta solo.
+
+Qué saber:
+
+- El permiso queda **solo en ese equipo** (en el `localStorage` del navegador), igual que la
+  contraseña de administrador. **No está en el repositorio ni viaja con la página**: ningún
+  vendedor lo ve ni lo puede usar.
+- Si se pierde o se presta el celular, se borra en `github.com/settings/personal-access-tokens`
+  y deja de servir al instante. En la página, **Olvidar el permiso** lo saca de ese equipo.
+- Mientras no esté conectado, o si GitHub no contesta, sigue andando el camino de siempre:
+  el botón **Bajar el archivo y subirlo a mano**, que aparece al lado de Publicar.
+- Nunca escribas ese permiso en un archivo del repositorio: es público.
 
 ---
 
@@ -439,6 +480,8 @@ data/precios_manuales.csv ← precios cargados a mano desde la página (camión,
 | Una medida no aparece | Fijate que esa fila tenga algo escrito en la columna del artículo. |
 | Una medida dice *"Precio a confirmar"* | Su código no está en la lista de precios. Podés cargárselo a mano desde la ficha: mirá "Precios cargados a mano desde la página". |
 | No veo el botón de cargar precios | Estás fuera del modo administrador. Cinco toques en el logo y poné la contraseña. |
+| Cargué precios y la ficha sigue diciendo *SIN PUBLICAR* | Si publicás bajando el archivo, GitHub tarda uno o dos minutos (primero le acomoda el nombre, después republica la página): esperá y recargá. Conectando el permiso de GitHub se va al toque; mirá "Que se suban solos, sin pasar por GitHub". |
+| Al publicar dice que el permiso no sirve | Se venció o lo borraste en GitHub. Hacé uno nuevo y volvé a conectarlo; mientras tanto, usá *Bajar el archivo y subirlo a mano*. |
 | No se actualizó | Esperá 1 minuto (GitHub tarda en publicar) y recargá. |
 
 Para probar un Excel antes de subirlo, al pie de la página está

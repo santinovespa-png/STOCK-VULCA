@@ -319,6 +319,7 @@ body.es-admin .solo-admin{display:block}
   text-transform:uppercase;cursor:pointer;background:var(--amarillo);color:var(--negro);
   border:0;border-radius:999px;padding:5px 11px;
 }
+.loader__nota--mal{color:#c0392b;font-weight:600}
 .adminclave{
   font:inherit;font-size:17px;font-weight:700;text-align:center;width:100%;
   padding:11px 10px;border-radius:10px;border:1.5px solid var(--linea);

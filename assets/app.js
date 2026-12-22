@@ -117,6 +117,15 @@
     // Donde vive la pagina, para el boton "Subir el stock"
     repo: 'santinovespa-png/STOCK-VULCA',
     rama: 'main',
+    // Para subir los precios sin pasar por GitHub a mano. El permiso (token) lo
+    // pega el administrador una vez y queda guardado solo en SU equipo: no esta
+    // ni puede estar en el repositorio, que lo ve cualquiera.
+    github: {
+      api: 'https://api.github.com',
+      guardado: 'stock-vulca-gh',
+      archivo: 'data/precios_manuales.csv',
+      nuevoPermiso: 'https://github.com/settings/personal-access-tokens/new'
+    },
     // Misma cubierta con codigo distinto en el stock y en la lista de precios.
     // Izquierda: codigo del stock. Derecha: codigo de la lista. Confirmadas una por una.
     equivalencias: {
@@ -884,6 +893,130 @@
     return true;
   }
 
+  /* ---------- subir el archivo solo, con un permiso de GitHub ---------- */
+
+  var TOKEN_GH = '';
+
+  function leerTokenGH() {
+    try { return txt(localStorage.getItem(CONFIG.github.guardado)); } catch (e) { return ''; }
+  }
+  function guardarTokenGH(t) {
+    TOKEN_GH = txt(t);
+    try {
+      if (TOKEN_GH) localStorage.setItem(CONFIG.github.guardado, TOKEN_GH);
+      else localStorage.removeItem(CONFIG.github.guardado);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // base64 de texto con acentos y ñ, que es como lo pide la API de GitHub
+  function base64Utf8(texto) {
+    var esc = encodeURIComponent(txt(texto)), bin = '', i;
+    for (i = 0; i < esc.length; i++) {
+      if (esc.charAt(i) === '%') { bin += String.fromCharCode(parseInt(esc.substr(i + 1, 2), 16)); i += 2; }
+      else bin += esc.charAt(i);
+    }
+    return btoa(bin);
+  }
+
+  function pedidoGH(metodo, url, cuerpo) {
+    var opciones = {
+      method: metodo,
+      // Solo estas dos cabeceras: son las que GitHub acepta desde una pagina
+      // web (Authorization y Content-Type). Accept viaja igual porque el
+      // navegador la deja pasar siempre; una cabecera inventada, como la de
+      // version de la API, haria que el navegador corte el pedido.
+      headers: {
+        'Authorization': 'Bearer ' + TOKEN_GH,
+        'Accept': 'application/vnd.github+json'
+      },
+      cache: 'no-store'
+    };
+    if (cuerpo) {
+      opciones.body = JSON.stringify(cuerpo);
+      opciones.headers['Content-Type'] = 'application/json';
+    }
+    return fetch(url, opciones).then(function (r) {
+      return r.text().then(function (t) {
+        var d = null;
+        try { d = JSON.parse(t); } catch (e) { /* no era JSON */ }
+        return { ok: r.ok, estado: r.status, datos: d };
+      });
+    }, function () {
+      throw new Error('No se pudo hablar con GitHub. Fijate si tenés internet.');
+    });
+  }
+
+  // Un mensaje que se entienda, en vez del numero pelado
+  function errorGH(r) {
+    var detalle = r.datos && r.datos.message ? ' (' + r.datos.message + ')' : '';
+    if (r.estado === 401)
+      return new Error('El permiso de GitHub no sirve o lo borraste. Conectalo de nuevo.');
+    if (r.estado === 403)
+      return new Error('GitHub no deja escribir con ese permiso. Fijate que tenga ' +
+                       'Contents: Read and write sobre STOCK-VULCA' + detalle + '.');
+    if (r.estado === 404)
+      return new Error('GitHub no encuentra el repositorio con ese permiso. Fijate que el ' +
+                       'permiso incluya STOCK-VULCA.');
+    return new Error('GitHub contestó ' + r.estado + detalle + '.');
+  }
+
+  function urlArchivoGH() {
+    return CONFIG.github.api + '/repos/' + CONFIG.repo + '/contents/' + CONFIG.github.archivo;
+  }
+
+  // Deja el archivo nuevo en el repositorio. Primero pide el sha del que esta
+  // (GitHub lo exige para reemplazarlo) y despues lo escribe.
+  function subirPreciosGH() {
+    var csv = csvDePrecios();
+    function escribir(sha, reintento) {
+      var cuerpo = {
+        message: 'Precios cargados a mano desde la pagina',
+        content: base64Utf8(csv),
+        branch: CONFIG.rama
+      };
+      if (sha) cuerpo.sha = sha;
+      return pedidoGH('PUT', urlArchivoGH(), cuerpo).then(function (r) {
+        if (r.ok) return csv;
+        // alguien lo cambio en el medio: se pide el sha de nuevo y se reintenta una vez
+        if ((r.estado === 409 || r.estado === 422) && !reintento) return traerSha().then(function (s2) {
+          return escribir(s2, true);
+        });
+        throw errorGH(r);
+      });
+    }
+    function traerSha() {
+      return pedidoGH('GET', urlArchivoGH() + '?ref=' + encodeURIComponent(CONFIG.rama))
+        .then(function (r) {
+          if (r.ok) return r.datos && r.datos.sha;
+          if (r.estado === 404) return null;            // todavia no existe: se crea
+          throw errorGH(r);
+        });
+    }
+    return traerSha().then(function (sha) { return escribir(sha, false); });
+  }
+
+  // Probar el permiso sin escribir nada
+  function probarTokenGH() {
+    return pedidoGH('GET', CONFIG.github.api + '/repos/' + CONFIG.repo).then(function (r) {
+      if (!r.ok) throw errorGH(r);
+      if (r.datos && r.datos.permissions && r.datos.permissions.push === false)
+        throw new Error('Ese permiso solo deja leer. Creá uno con Contents: Read and write.');
+      return true;
+    });
+  }
+
+  // Lo que se acaba de subir pasa a ser lo publicado, asi el cartel
+  // "SIN PUBLICAR" se va al toque y no hay que recargar.
+  function tomarComoPublicado(csv) {
+    var leido = leerPreciosManuales(csv);
+    PRECIOS_PUBLICADOS = (leido && leido.mapa) || {};
+    limpiarYaPublicados();
+    aplicarManuales(DATOS);
+    pintarPendientes();
+    render();
+  }
+
   // A que renglon de la lista de precios corresponde una ficha.
   // Prueba el codigo del stock, su equivalente de proveedor y las equivalencias
   // cargadas a mano, y solo acepta uno si la medida es la misma.
@@ -1015,7 +1148,10 @@
       elPubPrecios = $('publicarPrecios'), elBorrarPrecios = $('borrarPrecios'),
       elAdmCaja = $('adminCaja'), elAdmClave = $('adminClave'), elAdmEntrar = $('adminEntrar'),
       elAdmNota = $('adminNota'), elAdmSalir = $('adminSalir'), elAdmCambiar = $('adminCambiar'),
-      elAdmLinea = $('adminLinea'), elAdmChip = $('adminChip');
+      elAdmLinea = $('adminLinea'), elAdmChip = $('adminChip'),
+      elBajarPrecios = $('bajarPrecios'), elGhEstado = $('ghEstado'), elGhConectar = $('ghConectar'),
+      elGhOlvidar = $('ghOlvidar'), elGhCaja = $('ghCaja'), elGhToken = $('ghToken'),
+      elGhGuardar = $('ghGuardar'), elGhNota = $('ghNota'), elGhNuevo = $('ghNuevo');
 
   function mostrar(el, html) {
     if (html === undefined) { el.hidden = true; return; }
@@ -2154,11 +2290,38 @@
   elPrecGuardar.addEventListener('click', guardarPrecio);
   elPrecQuitar.addEventListener('click', quitarPrecioManual);
 
+  // Si hay permiso de GitHub guardado, sube el archivo solo. Si no, baja el
+  // archivo y abre GitHub para arrastrarlo, como siempre.
+  function publicarTodo(decir, botones) {
+    var i;
+    if (!Object.keys(preciosParaPublicar()).length) {
+      decir('No hay precios cargados a mano para publicar.');
+      return;
+    }
+    if (!TOKEN_GH) {
+      publicarPrecios();
+      decir('Se bajó precios_manuales.csv y se abrió GitHub: arrastrá ese archivo y apretá ' +
+            'Commit changes. Si tu navegador lo guardó como "precios_manuales (1).csv" subilo ' +
+            'igual, que se acomoda solo. En uno o dos minutos lo ven todos.');
+      return;
+    }
+    botones = botones || [];
+    for (i = 0; i < botones.length; i++) if (botones[i]) botones[i].disabled = true;
+    decir('Subiendo a GitHub…');
+    subirPreciosGH().then(function (csv) {
+      tomarComoPublicado(csv);
+      for (i = 0; i < botones.length; i++) if (botones[i]) botones[i].disabled = false;
+      decir('Listo: los precios ya están subidos. Vos los ves ahora mismo; a los vendedores ' +
+            'les llegan en un minuto, cuando GitHub termina de publicar la página.');
+    }, function (e) {
+      for (i = 0; i < botones.length; i++) if (botones[i]) botones[i].disabled = false;
+      decir((e && e.message ? e.message : 'No se pudo subir.') +
+            ' Podés subirlo a mano con "Bajar el archivo", abajo de todo.');
+    });
+  }
+
   elPrecPublicar.addEventListener('click', function () {
-    if (!publicarPrecios()) { notaPrecio('No hay precios cargados a mano para publicar.'); return; }
-    notaPrecio('Se bajó precios_manuales.csv y se abrió GitHub: arrastrá ese archivo y apretá ' +
-      'Commit changes. Si tu navegador lo guardó como "precios_manuales (1).csv" subilo igual, ' +
-      'que se acomoda solo. En un par de minutos lo ven todos.');
+    publicarTodo(notaPrecio, [elPrecPublicar]);
   });
 
   $('precioCerrar').addEventListener('click', cerrarPrecio);
@@ -2167,12 +2330,86 @@
     if (ev.key === 'Escape' && !elPrecCaja.hidden) cerrarPrecio();
   });
 
+  function decirEnPanel(t) { if (elPrecPend) elPrecPend.textContent = t; }
+
   if (elPubPrecios) elPubPrecios.addEventListener('click', function () {
-    if (!publicarPrecios()) return;
-    elPrecPend.innerHTML = 'Se bajó <code>precios_manuales.csv</code> y se abrió GitHub: ' +
-      'arrastrá ese archivo y apretá <strong>Commit changes</strong>. Si tu navegador lo guardó ' +
-      'como <code>precios_manuales (1).csv</code>, subilo igual: GitHub le deja el nombre bueno ' +
-      'solo, en menos de un minuto. Después recargá la página.';
+    publicarTodo(decirEnPanel, [elPubPrecios, elPrecPublicar]);
+  });
+
+  // Siempre queda el camino de antes, por si GitHub no contesta
+  if (elBajarPrecios) elBajarPrecios.addEventListener('click', function () {
+    if (!publicarPrecios()) { decirEnPanel('No hay precios cargados a mano para publicar.'); return; }
+    if (elPrecPend) elPrecPend.innerHTML = 'Se bajó <code>precios_manuales.csv</code> y se abrió ' +
+      'GitHub: arrastrá ese archivo y apretá <strong>Commit changes</strong>. Si tu navegador lo ' +
+      'guardó como <code>precios_manuales (1).csv</code>, subilo igual: se acomoda solo. ' +
+      'Después recargá la página.';
+  });
+
+  /* ---------- permiso de GitHub ---------- */
+
+  function pintarGH() {
+    if (!elGhEstado) return;
+    if (TOKEN_GH) {
+      elGhEstado.innerHTML = '<strong>Conectado.</strong> El botón de arriba sube el archivo solo, ' +
+        'sin bajar nada ni abrir GitHub.';
+      elGhConectar.textContent = 'Cambiar el permiso';
+      elGhOlvidar.hidden = false;
+      if (elBajarPrecios) elBajarPrecios.hidden = false;
+    } else {
+      elGhEstado.innerHTML = 'Todavía <strong>no está conectado</strong>: al publicar se baja el ' +
+        'archivo y se abre GitHub para arrastrarlo. Conectándolo, se sube solo.';
+      elGhConectar.textContent = 'Conectar con GitHub';
+      elGhOlvidar.hidden = true;
+      if (elBajarPrecios) elBajarPrecios.hidden = true;
+    }
+    if (elGhNuevo) elGhNuevo.href = CONFIG.github.nuevoPermiso;
+  }
+
+  function notaGH(t, mal) {
+    if (!elGhNota) return;
+    elGhNota.textContent = t || '';
+    elGhNota.hidden = !t;
+    if (mal) elGhNota.classList.add('loader__nota--mal');
+    else elGhNota.classList.remove('loader__nota--mal');
+  }
+
+  if (elGhConectar) elGhConectar.addEventListener('click', function () {
+    elGhCaja.hidden = !elGhCaja.hidden;
+    if (!elGhCaja.hidden) { elGhToken.value = ''; elGhToken.focus(); notaGH(''); }
+  });
+
+  if (elGhGuardar) elGhGuardar.addEventListener('click', function () {
+    var t = txt(elGhToken.value);
+    if (!t) { notaGH('Pegá el permiso que te dio GitHub.', true); return; }
+    var antes = TOKEN_GH;
+    TOKEN_GH = t;
+    elGhGuardar.disabled = true;
+    notaGH('Probando el permiso…');
+    probarTokenGH().then(function () {
+      elGhGuardar.disabled = false;
+      var ok = guardarTokenGH(t);
+      elGhToken.value = '';
+      elGhCaja.hidden = true;
+      pintarGH();
+      notaGH(ok ? 'Listo, quedó conectado en este equipo. Ahora al publicar se sube solo.'
+                : 'Anda, pero este navegador no lo deja guardar: vale hasta que cierres la página.');
+    }, function (e) {
+      elGhGuardar.disabled = false;
+      TOKEN_GH = antes;
+      notaGH(e && e.message ? e.message : 'No se pudo probar el permiso.', true);
+    });
+  });
+
+  if (elGhToken) elGhToken.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter') { ev.preventDefault(); elGhGuardar.click(); }
+  });
+
+  if (elGhOlvidar) elGhOlvidar.addEventListener('click', function () {
+    if (!window.confirm('¿Olvidar el permiso de GitHub en este equipo? Después vas a publicar ' +
+                        'bajando el archivo, como antes.')) return;
+    guardarTokenGH('');
+    pintarGH();
+    notaGH('Listo, se borró de este equipo. Acordate de borrarlo también en GitHub si no lo vas a usar más.');
   });
 
   if (elBorrarPrecios) elBorrarPrecios.addEventListener('click', function () {
@@ -2212,7 +2449,9 @@
     }
     ADMIN = true;
     anotarAdmin(true);
+    TOKEN_GH = leerTokenGH();
     pintarAdmin();
+    pintarGH();
     pintarPendientes();
     render();
     cerrarAdmin();
@@ -2220,6 +2459,7 @@
 
   function salirAdmin() {
     ADMIN = false;
+    TOKEN_GH = '';                 // vuelve a leerse al entrar de nuevo
     anotarAdmin(false);
     pintarAdmin();
     render();
@@ -2395,7 +2635,9 @@
 
   // Los precios cargados en este equipo se leen antes de pintar nada
   ADMIN = leerAdminGuardado();
+  if (ADMIN) TOKEN_GH = leerTokenGH();
   pintarAdmin();
+  pintarGH();
   if (!ADMIN && esDireccionAdmin()) abrirAdmin();
   cargarPreciosLocales();
   pintarPendientes();
