@@ -129,7 +129,6 @@
     // Misma cubierta con codigo distinto en el stock y en la lista de precios.
     // Izquierda: codigo del stock. Derecha: codigo de la lista. Confirmadas una por una.
     equivalencias: {
-      // 110740 -> 117315 se saco: el stock es 102H XL y la lista 98H SL (otro producto)
       '118403': '141066',   // 205/45R17 EAGLE TOURING
       '110842': '108303',   // 215/45R16 EFFICIENTGRIP PERFORMANCE
       '117861': '142517',   // 225/45R17 EAGLE SPORT 2
@@ -145,6 +144,13 @@
       // Confirmada por Santino: el LT275/60R20 DURATRAC RT 123/120 del stock
       // se cobra con el renglon 275/60R20 DURATRAC RT 116Q de la lista
       '118333': '142452'
+    },
+    // Dos cubiertas distintas que se cobran igual, aunque la lista traiga un solo
+    // renglon. Izquierda: la que no esta en la lista. Derecha: el renglon del que toma
+    // el precio. Va aparte de equivalencias porque ahi dos cubiertas en el mismo
+    // renglon se quedan las dos sin precio. Confirmadas por Santino.
+    mismoPrecio: {
+      '110740': '117315'    // 215/65R16 WRANGLER FORTITUDE HT: la 102H XL va como la 98H SL
     },
     ordenMarcas: ['GOODYEAR', 'SPORTRAK', 'SPORTRACK', 'ROADKING'],
     // El reporte a veces nombra las hojas abreviadas (GY, SP, RK)
@@ -1093,6 +1099,16 @@
         if (it.precio.ruta == null && listas.ruta && listas.ruta[c]) { it.precio.ruta = listas.ruta[c].valor; puestos++; }
         if (it.precio.mdp == null && listas.mdp && listas.mdp[c]) it.precio.mdp = listas.mdp[c].valor;
       }
+    }
+    // Las confirmadas como "mismo precio que esta otra", si no tienen renglon propio
+    for (i = 0; i < items.length; i++) {
+      var mp = items[i];
+      var otro = CONFIG.mismoPrecio[mp.codigo] ||
+                 CONFIG.mismoPrecio[(listas.puente && listas.puente[mp.codigo]) || ''];
+      if (!otro) continue;
+      var lr = listas.ruta && listas.ruta[otro], lm = listas.mdp && listas.mdp[otro];
+      if (mp.precio.ruta == null && lr && lr.medida === mp.medidaBase) { mp.precio.ruta = lr.valor; puestos++; }
+      if (mp.precio.mdp == null && lm && lm.medida === mp.medidaBase) mp.precio.mdp = lm.valor;
     }
     // Sportrak: por medida + diseño, que es lo unico que trae su lista
     if (listas.sportrak) {

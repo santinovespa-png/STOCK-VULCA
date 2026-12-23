@@ -139,10 +139,9 @@ al lado de la fecha del stock.
 
 **Cuando el código no coincide:** a veces la misma cubierta tiene un código en el stock
 y otro en la lista (código viejo y nuevo). Esos casos se conectan a mano en
-`assets/app.js`, en la lista `equivalencias`, que hoy tiene cuatro:
+`assets/app.js`, en la lista `equivalencias`, que hoy tiene, entre otros:
 
 ```
-'110740': '117315',   // 215/65R16 WRANGLER FORTITUDE HT
 '118403': '141066',   // 205/45R17 EAGLE TOURING
 '110842': '108303',   // 215/45R16 EFFICIENTGRIP PERFORMANCE
 '117861': '142517'    // 225/45R17 EAGLE SPORT 2
@@ -152,6 +151,11 @@ A la izquierda el código del stock, a la derecha el de la lista. Hay ocho más,
 que Goodyear renumeró en la lista de noviembre 2026 (la misma medida y el mismo diseño
 pasaron de un código a otro). Si aparece otro caso, pasámelo y lo agrego; ahí también se
 controla que la medida coincida, así que no se pueden conectar mal dos cubiertas distintas.
+
+**Dos cubiertas que se cobran igual:** si la lista trae un solo renglón para las dos, van en
+`mismoPrecio`, también en `assets/app.js`. Hoy está la 215/65R16 WRANGLER FORTITUDE HT
+102H XL, que lleva el precio de la 98H SL. Si algún día la lista la trae con su propio
+renglón, manda ese.
 
 Ojo con esto: cuando Goodyear saca un producto de la lista, esa medida pasa a decir
 "Precio a confirmar". No es un error de la página, es que ya no tiene precio de lista.
