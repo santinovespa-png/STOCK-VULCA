@@ -389,6 +389,7 @@
       marca: marca,
       diseno: diseno,
       medida: an.medida,
+      articulo: articulo,     // el texto del reporte tal cual, para recuperar el codigo si falta
       stockNum: stockNum,
       stockTexto: stockNum === null ? norm(stockRaw) : '',
       precio: {},
@@ -557,15 +558,32 @@
     return n ? { lista: lista, vigencia: vigencia, cantidad: n } : null;
   }
 
-  // CODIGO,CODIGO PROVEE,ARTICULO  (la tercera columna es solo para leerlo)
+  // CODIGO,CODIGO PROVEE,ARTICULO
+  // mapa:    codigo del stock -> codigo de proveedor (el que usa la lista)
+  // nombres: articulo -> codigo del stock, para los reportes que vienen sin codigo.
+  // Un renglon puede no tener codigo de proveedor: sirve igual por el nombre.
   function leerPuente(texto) {
-    var filas = parsearCSV(texto), mapa = {}, n = 0;
+    var filas = parsearCSV(texto), mapa = {}, nombres = {}, n = 0;
     for (var i = 0; i < filas.length; i++) {
-      var a = digitos(filas[i][0]), b = digitos(filas[i][1]);
-      if (!a || !b) continue;                       // saltea el encabezado
-      mapa[a] = b; n++;
+      var a = digitos(filas[i][0]), b = digitos(filas[i][1]), nom = key(filas[i][2]);
+      if (!a) continue;                             // saltea el encabezado
+      if (b) mapa[a] = b;
+      // el mismo nombre con dos codigos distintos no se usa
+      if (nom) nombres[nom] = (nombres.hasOwnProperty(nom) && nombres[nom] !== a) ? '' : a;
+      n++;
     }
-    return n ? mapa : null;
+    return n ? { mapa: mapa, nombres: nombres } : null;
+  }
+
+  // El reporte de stock a veces viene sin la columna Código. Del codigo dependen el
+  // precio de lista, los cargados a mano y las fotos, asi que se recupera por el
+  // nombre del articulo, que tiene que ser identico. Si el renglon trae codigo no se toca.
+  function completarCodigos(items, nombres) {
+    if (!nombres) return;
+    for (var i = 0; i < items.length; i++) {
+      var k = items[i].codigo ? '' : key(items[i].articulo);
+      if (k && nombres.hasOwnProperty(k)) items[i].codigo = nombres[k];
+    }
   }
 
   // MEDIDA,DISENO,RUTA,MDP,VIGENCIA
@@ -726,12 +744,21 @@
     return (alt && alt !== k) ? [k, alt] : [k];
   }
 
+  // Hay codigos internos repetidos entre marcas (93248800 es una Goodyear 255/55R20 y
+  // tambien una Sportrak 215/55ZR17): el precio de una no se le puede pegar a la otra.
+  function esDeOtraCubierta(reg, it) {
+    var r = reg.ref || {};
+    return !!(r.marca && r.medida && r.marca !== it.marca && key(r.medida) !== key(it.medida));
+  }
+
   // El cargado en este equipo manda sobre el publicado
   function buscarPrecio(it) {
     var cs = clavesDe(it), i;
     for (i = 0; i < cs.length; i++) {
-      if (PRECIOS_LOCALES.hasOwnProperty(cs[i])) return { reg: PRECIOS_LOCALES[cs[i]], local: true };
-      if (PRECIOS_PUBLICADOS[cs[i]]) return { reg: PRECIOS_PUBLICADOS[cs[i]], local: false };
+      if (PRECIOS_LOCALES.hasOwnProperty(cs[i]) && !esDeOtraCubierta(PRECIOS_LOCALES[cs[i]], it))
+        return { reg: PRECIOS_LOCALES[cs[i]], local: true };
+      if (PRECIOS_PUBLICADOS[cs[i]] && !esDeOtraCubierta(PRECIOS_PUBLICADOS[cs[i]], it))
+        return { reg: PRECIOS_PUBLICADOS[cs[i]], local: false };
     }
     return null;
   }
@@ -1022,8 +1049,8 @@
   // cargadas a mano, y solo acepta uno si la medida es la misma.
   function codigoDePrecio(it, listas) {
     var lista = listas.ruta || listas.mdp;
-    if (!it.codigo || !lista) return null;
-    var cands = [it.codigo], i, eq;
+    if (!lista) return null;
+    var cands = it.codigo ? [it.codigo] : [], i, eq;
     if (listas.puente && listas.puente[it.codigo]) cands.push(listas.puente[it.codigo]);
     for (i = cands.length - 1; i >= 0; i--) {
       eq = CONFIG.equivalencias[cands[i]];
@@ -1033,7 +1060,7 @@
       var p = lista[cands[i]];
       if (p && (!p.medida || p.medida === it.medidaBase)) return cands[i];
     }
-    // El codigo no esta en la lista (producto renumerado o sin puente): se cruza
+    // Sin codigo, o no esta en la lista (producto renumerado o sin puente): se cruza
     // por medida + diseño, y solo si en esa medida hay un unico diseño igual.
     if (listas.idx) {
       var porDis = listas.idx[it.medidaBase + '|' + claveDiseno(it.diseno)];
@@ -1587,6 +1614,7 @@
 
   function aplicar(items, demo, fecha, listas, aviso) {
     elAlert.hidden = true;
+    if (listas) completarCodigos(items, listas.nombres);
     var cuenta = listas ? aplicarPrecios(items, listas) : null;
     PRECIOS_PUBLICADOS = (listas && listas.manuales) || {};
     limpiarYaPublicados();
@@ -1694,7 +1722,8 @@
 
     return Promise.all(pedidos).then(function (res) {
       var listas = {
-        ruta: null, mdp: null, puente: res[2],
+        ruta: null, mdp: null,
+        puente: res[2] ? res[2].mapa : null, nombres: res[2] ? res[2].nombres : null,
         sportrak: res[3] ? res[3].mapa : null,
         roadking: res[4] ? res[4].mapa : null,
         manuales: res[5] ? res[5].mapa : null,

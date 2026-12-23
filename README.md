@@ -74,7 +74,8 @@ suelto, no molesta.
   Si un renglón no tiene medida (las cámaras, por ejemplo), muestra el texto completo.
 - La columna de stock puede llamarse `Total`, `Stock`, `CANTIDAD`, `UNIDADES` o como la
   sucursal (`CENTRAL-AUTOVIA`). Si tiene otro nombre, igual toma la última columna de números.
-- La columna de código sirve para traer el precio (ver más abajo).
+- La columna de código sirve para traer el precio (ver más abajo). Conviene que venga, pero
+  si el reporte sale sin ella la página recupera el código por el nombre del artículo.
 - Las hojas cuyo nombre empieza con `_` (guión bajo) no se leen.
 
 ### Tope de 20 unidades
@@ -122,6 +123,12 @@ El archivo **`data/codigos.csv`** une los dos. Salió del reporte de octubre, qu
 dos columnas en la misma fila, así que cada par es dato real y no una suposición. Si algún
 día el reporte vuelve a traer la columna `Código Provee`, la página la usa directo y el
 puente deja de hacer falta: no hay que cambiar nada.
+
+**Si el stock viene sin la columna Código** (pasó el 23/12/2026: el reporte trajo solo
+`Marca | Artículo | Stock`), la página busca el nombre del artículo en la tercera columna de
+`data/codigos.csv` y de ahí saca el código. El nombre tiene que ser idéntico. Si el artículo
+es nuevo y no está en ese archivo, se cruza con la lista por medida + diseño. Un renglón de
+`codigos.csv` puede tener vacío el código de proveedor: sirve igual para recuperar el código.
 
 Antes de mostrar un precio se controla que la medida de la lista sea la misma que la del
 stock. Y si dos cubiertas distintas terminan apuntando al mismo renglón de la lista,
@@ -207,7 +214,8 @@ Si coinciden va una sola fecha; si no, agrupadas: `Precios GY 12/11/26 · SP/RK 
 - No están en la lista Consumer: camión y ómnibus (22.5", 17.5"), agrícolas y cámaras.
 - Son productos que no figuran en la lista con su código (modelos viejos o discontinuados).
 - SPORTRAK y ROADKING: no tienen lista de precios cargada.
-- Son productos nuevos, que todavía no están en `data/codigos.csv`. Pasame un reporte con
+- Son productos nuevos, que no están en `data/codigos.csv` ni coinciden en medida y diseño
+  con un renglón de la lista. Pasame un reporte con
   la columna `Código Provee` y se resuelven solos.
 - Dos productos distintos apuntan al mismo renglón de la lista. Ahí no se le pone precio a
   ninguno de los dos, para no arriesgar a mostrar el equivocado.
@@ -259,7 +267,8 @@ CODIGO,MARCA,MEDIDA,DISENO,CONDICION,PRECIO,FECHA
 
 Un renglón por condición de pago. Se puede editar a mano en GitHub si querés tocar un
 precio suelto. Se cruza con el stock por **código** y, si ese código cambiara alguna vez,
-por **marca + medida + diseño**, así el precio no se pierde.
+por **marca + medida + diseño**, así el precio no se pierde. Hay códigos internos repetidos
+entre marcas: si el código coincide pero la marca y la medida son otras, el precio no se usa.
 
 Para sacarle a una medida los precios cargados a mano y que vuelva a usar la lista, entrá a
 la ficha y tocá **Volver al precio de lista** (si estaba publicado, acordate de publicar de
