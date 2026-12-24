@@ -399,7 +399,8 @@ número suelto.
   ```
 
 **Con foto.** Las cubiertas Sportrak tienen la foto de su diseño en `assets/cubiertas/`
-(`SP716.jpg`, `SP786.jpg`...), recortadas de los dos posters de Sportrak. Cuando el diseño
+(`SP716.jpg`, `SP786.jpg`...). SP708, SP716, SP726, SP758 y SP778 son las fotos nuevas de
+diciembre 2026; el resto están recortadas de los dos posters de Sportrak. Cuando el diseño
 tiene foto, al tocar el precio aparece un cartelito para elegir **Precio + foto** o
 **Solo el precio**.
 
