@@ -1103,8 +1103,9 @@
   }
 
   // Pega los precios al stock. Si dos cubiertas distintas terminan apuntando al
-  // mismo renglon de la lista, ninguna lleva precio: es preferible que falte
-  // antes que mostrar uno equivocado.
+  // mismo renglon de la lista, lo lleva solo la que se llama igual que en la lista
+  // (el reporte a veces repite el codigo de proveedor en otra cubierta). Si ninguna
+  // coincide, ninguna lleva precio: es preferible que falte antes que uno equivocado.
   function aplicarPrecios(items, listas) {
     var i, g, uso = {}, puestos = 0, chocados = 0;
     listas.idx = indicePorDiseno(listas.ruta || listas.mdp || {});
@@ -1120,7 +1121,14 @@
         var k = grupo[g].medida + '|' + grupo[g].diseno;
         if (!vistos[k]) { vistos[k] = 1; distintos++; }
       }
-      if (distintos > 1) { chocados += grupo.length; continue; }
+      if (distintos > 1) {
+        var renglon = (listas.ruta && listas.ruta[c]) || (listas.mdp && listas.mdp[c]);
+        var iguales = grupo.filter(function (it) {
+          return renglon.clave && renglon.medida === it.medidaBase && renglon.clave === claveDiseno(it.diseno);
+        });
+        chocados += grupo.length - iguales.length;
+        grupo = iguales;
+      }
       for (g = 0; g < grupo.length; g++) {
         var it = grupo[g];
         if (it.precio.ruta == null && listas.ruta && listas.ruta[c]) { it.precio.ruta = listas.ruta[c].valor; puestos++; }

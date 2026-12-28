@@ -133,8 +133,9 @@ es nuevo y no está en ese archivo, se cruza con la lista por medida + diseño. 
 `codigos.csv` puede tener vacío el código de proveedor: sirve igual para recuperar el código.
 
 Antes de mostrar un precio se controla que la medida de la lista sea la misma que la del
-stock. Y si dos cubiertas distintas terminan apuntando al mismo renglón de la lista,
-**ninguna de las dos lleva precio**: es preferible que falte antes que mostrar uno equivocado.
+stock. Y si dos cubiertas distintas terminan apuntando al mismo renglón de la lista (el reporte
+a veces repite el código de proveedor), lo lleva **solo la que se llama igual que en la lista**.
+Si ninguna coincide, ninguna lleva precio: es preferible que falte antes que mostrar uno equivocado.
 
 La fecha de vigencia de la lista (`VIGENCIA 13/10/26`) sale sola y se muestra arriba,
 al lado de la fecha del stock.
@@ -240,8 +241,8 @@ Si coinciden va una sola fecha; si no, agrupadas: `Precios GY 12/11/26 · SP/RK 
 - Son productos nuevos, que no están en `data/codigos.csv` ni coinciden en medida y diseño
   con un renglón de la lista. Pasame un reporte con
   la columna `Código Provee` y se resuelven solos.
-- Dos productos distintos apuntan al mismo renglón de la lista. Ahí no se le pone precio a
-  ninguno de los dos, para no arriesgar a mostrar el equivocado.
+- Dos productos distintos apuntan al mismo renglón de la lista. Ahí lleva precio solo el que se
+  llama igual que en la lista; el otro queda a confirmar, para no mostrar uno equivocado.
 
 A cualquiera de esas le podés cargar el precio a mano desde la ficha, con las condiciones de
 pago que quieras (mirá "Precios cargados a mano desde la página", acá abajo).
