@@ -20,8 +20,11 @@
     stockPorMarca: {
       'GOODYEAR': 'data/stock_goodyear.xlsx',
       'SPORTRAK': 'data/stock_sportrak.xlsx',
-      'ROADKING': 'data/stock_roadking.xlsx'
+      'ROADKING': 'data/stock_roadking.xlsx',
+      'KETER': 'data/stock_keter.xlsx'
     },
+    // Marcas que todavia pueden no tener stock: si falta su archivo no sale el cartel amarillo
+    stockOpcional: ['KETER'],
     precios: { ruta: 'data/precios_ruta.xlsx', mdp: 'data/precios_mdp.xlsx' },
     // Puente entre el codigo interno del stock y el codigo de proveedor que usa
     // la lista de precios. Sale del reporte que traia las dos columnas.
@@ -30,6 +33,8 @@
     sportrak: 'data/precios_sportrak.csv',
     // Roadking manda un solo precio por medida pero tres segun la condicion de pago
     roadking: 'data/precios_roadking.csv',
+    // Keter tambien manda PDF sin codigo: RUTA y MDP por medida + diseño, como Sportrak
+    keter: 'data/precios_keter.csv',
     // Precios cargados a mano desde la misma pagina, con el boton de cada ficha.
     // CODIGO,MARCA,MEDIDA,DISENO,CONDICION,PRECIO,FECHA
     manuales: 'data/precios_manuales.csv',
@@ -60,7 +65,7 @@
       { id: 'a',   etiqueta: '6+5+5', pasos: [6, 5, 5] },
       { id: 'b',   etiqueta: '6+5',   pasos: [6, 5] }
     ],
-    marcasConDescuento: ['SPORTRAK', 'SPORTRACK'],
+    marcasConDescuento: ['SPORTRAK', 'SPORTRACK', 'KETER'],
     // true: tocar el precio abre WhatsApp con el texto listo (y ademas lo copia).
     // false: solo lo copia, como antes.
     whatsapp: true,
@@ -99,7 +104,8 @@
         'EAGLE F1 ASYMMETRIC 2': 'EAGLE-F1-ASYMMETRIC-2.jpg',
         'EAGLE F1 ASYMMETRIC 5': 'EAGLE-F1-ASYMMETRIC-5.jpg',
         'EAGLE F1 ASYMMETRIC 6': 'EAGLE-F1-ASYMMETRIC-6.jpg',
-        'ARGOS AX5': 'ARGOS-AX5.jpg'
+        'ARGOS AX5': 'ARGOS-AX5.jpg',
+        'HYPERTRAX': 'HYPERTRAX.jpg'
       }
     },
     // Candado: sin la contraseña la pagina se ve igual pero sin nada para tocar.
@@ -152,9 +158,9 @@
     mismoPrecio: {
       '110740': '117315'    // 215/65R16 WRANGLER FORTITUDE HT: la 102H XL va como la 98H SL
     },
-    ordenMarcas: ['GOODYEAR', 'SPORTRAK', 'SPORTRACK', 'ROADKING'],
+    ordenMarcas: ['GOODYEAR', 'SPORTRAK', 'SPORTRACK', 'ROADKING', 'KETER'],
     // El reporte a veces nombra las hojas abreviadas (GY, SP, RK)
-    marcasPorHoja: { 'GY': 'GOODYEAR', 'SP': 'SPORTRAK', 'RK': 'ROADKING' },
+    marcasPorHoja: { 'GY': 'GOODYEAR', 'SP': 'SPORTRAK', 'RK': 'ROADKING', 'KT': 'KETER' },
     topeStock: 20,            // si hay mas de 20 unidades, se muestra 20
     maxRender: 400,
     hojaDemo: '_INSTRUCCIONES'   // mientras exista esta hoja, se avisa que son datos de ejemplo
@@ -295,8 +301,8 @@
   /* ---------- medidas ---------- */
 
   // 195/55R15 · 205/55ZR16 · 225/75R16C · 205R16C · 295/80R22.5 · 235/75R15LT
-  // LT245/70R16 · P225/70R15 · LT7.50R16 · 31X10.50R15LT (flotacion)
-  var RE_RADIAL = /(?:\b(LT|P|ST)\s*)?(\d{1,3}(?:\.\d{1,2})?)(?:\s*X\s*(\d{1,2}(?:\.\d{1,2})?))?(?:\s*\/\s*(\d{2,3}(?:\.\d{1,2})?))?\s*(Z?R)\s*(\d{2}(?:\.\d{1,2})?)(?:([A-Z]{1,2})(?![A-Z]))?/;
+  // LT245/70R16 · P225/70R15 · LT7.50R16 · 31X10.50R15LT · 31*10.50R15LT (flotacion)
+  var RE_RADIAL = /(?:\b(LT|P|ST)\s*)?(\d{1,3}(?:\.\d{1,2})?)(?:\s*[X*]\s*(\d{1,2}(?:\.\d{1,2})?))?(?:\s*\/\s*(\d{2,3}(?:\.\d{1,2})?))?\s*(Z?R)\s*(\d{2}(?:\.\d{1,2})?)(?:([A-Z]{1,2})(?![A-Z]))?/;
   // 7.50-16 · 10-16.5 · 16.9-24 · 12.5L-15SL · 400/60-15.5  (agro / industrial)
   var RE_DIAGONAL = /(\d{1,3}(?:\.\d{1,2})?)(?:\/(\d{2,3}))?(?:([A-Z]{1,2})(?![A-Z]))?\s*-\s*(\d{1,2}(?:\.\d{1,2})?)(?:([A-Z]{1,2})(?![A-Z]))?/;
 
@@ -353,6 +359,12 @@
   // La lista de precios escribe 245/70R16 donde el stock dice LT245/70R16: es la misma medida.
   function sinPrefijo(medida) {
     return txt(medida).replace(/^(LT|ST|P)(?=\d)/, '');
+  }
+
+  // Keter escribe 31*10.50R15LT y LT215/75R15: para cruzar da lo mismo con o sin LT
+  function claveMedidaKeter(medida) {
+    var an = analizarMedida(medida);
+    return an ? sinPrefijo(an.medida).replace(/LT$/, '').replace(/(\.\d)0(?= )/, '$1') : '';
   }
 
   /* ---------- armado de items ---------- */
@@ -615,6 +627,21 @@
       if (!med || !mod || c === null) continue;              // saltea el encabezado
       mapa[med + '|' + mod] = { contado: c, d60: d60, d90: d90 };
       if (!vigencia && txt(filas[i][5])) vigencia = txt(filas[i][5]);
+      n++;
+    }
+    return n ? { mapa: mapa, vigencia: vigencia, cantidad: n } : null;
+  }
+
+  // MEDIDA,DISENO,RUTA,MDP,VIGENCIA
+  function leerPreciosKeter(texto) {
+    var filas = parsearCSV(texto), mapa = {}, n = 0, vigencia = '';
+    for (var i = 0; i < filas.length; i++) {
+      var r = aNumero(filas[i][2]), m = aNumero(filas[i][3]);
+      if (r === null && m === null) continue;                // saltea el encabezado
+      var med = claveMedidaKeter(filas[i][0]), mod = nombreModelo(filas[i][1]);
+      if (!med || !mod) continue;
+      (mapa[med] = mapa[med] || []).push({ modelo: mod, ruta: r, mdp: m });
+      if (!vigencia && txt(filas[i][4])) vigencia = txt(filas[i][4]);
       n++;
     }
     return n ? { mapa: mapa, vigencia: vigencia, cantidad: n } : null;
@@ -1132,6 +1159,21 @@
         if (rk.precio.contado == null) { rk.precio.contado = pr3.contado; puestos++; }
         if (rk.precio.d60 == null) rk.precio.d60 = pr3.d60;
         if (rk.precio.d90 == null) rk.precio.d90 = pr3.d90;
+      }
+    }
+
+    // Keter: por medida + diseño. El reporte puede agregarle cosas al nombre
+    // ("HYPERTRAX R/T OWL"), asi que alcanza con que contenga el diseño de la lista.
+    if (listas.keter) {
+      for (i = 0; i < items.length; i++) {
+        var kt = items[i];
+        if (kt.marca !== 'KETER') continue;
+        var opciones = (listas.keter[claveMedidaKeter(kt.medida)] || []).filter(function (o) {
+          return kt.modelo.indexOf(o.modelo) >= 0;
+        });
+        if (opciones.length !== 1) continue;                 // ante la duda, sin precio
+        if (kt.precio.ruta == null && opciones[0].ruta !== null) { kt.precio.ruta = opciones[0].ruta; puestos++; }
+        if (kt.precio.mdp == null && opciones[0].mdp !== null) kt.precio.mdp = opciones[0].mdp;
       }
     }
     return { puestos: puestos, chocados: chocados };
@@ -1662,6 +1704,7 @@
       sumarFecha('GY', listas.vigencia);
       sumarFecha('SP', listas.vigenciaSP);
       sumarFecha('RK', listas.vigenciaRK);
+      if (items.some(function (it) { return it.marca === 'KETER'; })) sumarFecha('KETER', listas.vigenciaKT);
     }
     var cartel = '';
     if (fechas.length === 1) cartel = 'Precios ' + fechas[0].f;
@@ -1686,7 +1729,9 @@
       hay[it.marca] = true;
       if (it.marca === 'SPORTRACK') hay.SPORTRAK = true;
     });
-    var faltan = marcas.filter(function (m) { return !hay[m]; });
+    var faltan = marcas.filter(function (m) {
+      return !hay[m] && CONFIG.stockOpcional.indexOf(m) < 0;
+    });
     if (!faltan.length || faltan.length === marcas.length) { elFaltan.hidden = true; return; }
     mostrar(elFaltan, '<strong>Falta el stock de ' + esc(faltan.join(' y ')) + '.</strong> ' +
       'El archivo que se subió trae solo ' +
@@ -1735,6 +1780,7 @@
     pedidos.push(bajarTexto(CONFIG.sportrak, leerPreciosSportrak));
     pedidos.push(bajarTexto(CONFIG.roadking, leerPreciosRoadking));
     pedidos.push(bajarTexto(CONFIG.manuales, leerPreciosManuales));
+    pedidos.push(bajarTexto(CONFIG.keter, leerPreciosKeter));
 
     return Promise.all(pedidos).then(function (res) {
       var listas = {
@@ -1743,6 +1789,7 @@
         sportrak: res[3] ? res[3].mapa : null,
         roadking: res[4] ? res[4].mapa : null,
         manuales: res[5] ? res[5].mapa : null,
+        keter: res[6] ? res[6].mapa : null, vigenciaKT: res[6] ? res[6].vigencia : '',
         vigencia: '', vigenciaSP: res[3] ? res[3].vigencia : '',
         vigenciaRK: res[4] ? res[4].vigencia : ''
       };

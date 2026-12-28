@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Parte data/stock.xlsx (las 3 marcas juntas) en un archivo por marca.
+"""Parte data/stock.xlsx (todas las marcas juntas) en un archivo por marca.
 
-La pagina lee data/stock_goodyear.xlsx, data/stock_sportrak.xlsx y
-data/stock_roadking.xlsx. Si se sube el reporte combinado, este script lo
+La pagina lee data/stock_goodyear.xlsx, data/stock_sportrak.xlsx,
+data/stock_roadking.xlsx y data/stock_keter.xlsx. Si se sube el reporte combinado, este script lo
 separa y borra el combinado, asi nunca hay dos archivos peleando por la misma
 marca. Si no se puede reconocer la marca de alguna hoja no toca nada: la
 pagina sigue leyendo stock.xlsx como antes.
@@ -17,12 +17,14 @@ DESTINO = {
     'GOODYEAR': os.path.join('data', 'stock_goodyear.xlsx'),
     'SPORTRAK': os.path.join('data', 'stock_sportrak.xlsx'),
     'ROADKING': os.path.join('data', 'stock_roadking.xlsx'),
+    'KETER': os.path.join('data', 'stock_keter.xlsx'),
 }
 # Como aparece la marca en el nombre de la hoja o en las celdas
 ALIAS = {
     'GOODYEAR': ('GOODYEAR', 'GY', 'GDY', 'KELLY'),
     'SPORTRAK': ('SPORTRAK', 'SPORTRACK', 'SP'),
     'ROADKING': ('ROADKING', 'ROADKNING', 'RK'),
+    'KETER': ('KETER', 'HYPERTRAX', 'KT'),
 }
 
 

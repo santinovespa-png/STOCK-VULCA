@@ -1,7 +1,7 @@
 # STOCK VULCA — Consulta de cubiertas
 
 Página web para que los vendedores consulten **stock y precios** de cubiertas
-(GOODYEAR, SPORTRAK y ROADKING) desde la computadora o el celular.
+(GOODYEAR, SPORTRAK, ROADKING y KETER) desde la computadora o el celular.
 
 El stock sale directamente del Excel que vos subís: **cambiás el Excel y la página
 se actualiza sola**, sin tocar nada de código.
@@ -16,17 +16,19 @@ se actualiza sola**, sin tocar nada de código.
 
    | Reporte que subís | Nombre del archivo |
    |---|---|
-   | Las 3 marcas juntas (una hoja cada una) | `stock.xlsx` |
+   | Todas las marcas juntas (una hoja cada una) | `stock.xlsx` |
    | Solo Goodyear | `stock_goodyear.xlsx` |
    | Solo Sportrak | `stock_sportrak.xlsx` |
    | Solo Roadking | `stock_roadking.xlsx` |
+   | Solo Keter | `stock_keter.xlsx` |
 
-   Podés subir una marca sola: las otras dos quedan como estaban. Si el nombre del
+   Podés subir una marca sola: las otras quedan como estaban. Si el nombre del
    archivo ya dice la marca (`STOCK SPORTRAK 03-12.xlsx`), se renombra solo al
-   subirlo. Y si subís el combinado `stock.xlsx` con las tres hojas, GitHub lo
-   separa solo en los tres archivos de arriba (`.github/separar_stock.py`), así
+   subirlo. Y si subís el combinado `stock.xlsx` con una hoja por marca, GitHub lo
+   separa solo en los archivos de arriba (`.github/separar_stock.py`), así
    nunca quedan dos archivos peleando por la misma marca. Si falta el stock de
-   alguna marca, la página lo avisa con un cartel amarillo.
+   alguna marca, la página lo avisa con un cartel amarillo (menos Keter, que está en
+   `stockOpcional` en `assets/app.js`).
 2. Abajo de todo de la página, abrí **"Actualizar stock y precios"** y apretá el botón
    **SUBIR EL STOCK A GITHUB**: se abre GitHub justo en la carpeta correcta.
 3. Arrastrá el archivo y apretá el botón verde **`Commit changes`**.
@@ -63,7 +65,7 @@ Los títulos van en la primera fila con datos; si arriba hay filas en blanco o u
 suelto, no molesta.
 
 - **El nombre de la hoja es la marca.** Sirven tanto los nombres completos
-  (`GOODYEAR`, `SPORTRAK`, `ROADKING`) como las abreviaturas `GY`, `SP` y `RK`.
+  (`GOODYEAR`, `SPORTRAK`, `ROADKING`, `KETER`) como las abreviaturas `GY`, `SP`, `RK` y `KT`.
   Por eso las Kelly, que están dentro de la hoja GOODYEAR, aparecen como GOODYEAR
   y el nombre "KELLY" queda en el diseño.
 - La columna del artículo (`Artículo` o `DENOMINACION`) trae **medida y diseño juntos**:
@@ -162,8 +164,8 @@ Ojo con esto: cuando Goodyear saca un producto de la lista, esa medida pasa a de
 
 ### Precios de Sportrak y descuentos
 
-Sportrak y Roadking mandan las listas en **PDF**, no en Excel, y sin columna de código.
-Esas dos las cargo yo: me pasás los PDF y las actualizo.
+Sportrak, Roadking y Keter mandan las listas en **PDF**, no en Excel, y sin columna de código.
+Esas las cargo yo: me pasás los PDF y las actualizo.
 
 Sportrak manda las listas en **PDF**, no en Excel, y sin columna de código. Por eso van en
 un archivo aparte, `data/precios_sportrak.csv`, que armo yo con los dos PDF (RUTA y MDP):
@@ -177,7 +179,7 @@ Se cruza con el stock por **medida + código de diseño** (SP716, SP786...), que
 que traen esas listas. Cuando te llegue la lista nueva, pasame los dos PDF y lo actualizo.
 Si cambia un precio suelto, el `.csv` se puede editar directo en GitHub.
 
-**Los descuentos.** En cada ficha de Sportrak el vendedor elige con qué descuento quiere ver
+**Los descuentos.** En cada ficha de Sportrak y de Keter el vendedor elige con qué descuento quiere ver
 el precio: **Lista** (sin descuento, es lo que aparece al principio), **6+5+5** o **6+5**.
 
 Se aplican **uno atrás del otro, no sumados**: 6+5+5 sobre $ 73.000 da $ 61.930
@@ -188,6 +190,23 @@ puesto la etiqueta del bloque lo dice (`RUTA -6+5+5`), para que no haya confusi�
 El descuento es **por ficha**: elegirlo en una medida no cambia las demás. Goodyear no lleva
 descuentos, así que esas fichas no muestran los botones. Para cambiar los porcentajes o
 agregar otra opción, está en `assets/app.js`, en `descuentos`.
+
+### Precios de Keter
+
+Funciona igual que Sportrak: RUTA y MDP, y los mismos descuentos encadenados. Los precios van
+en `data/precios_keter.csv`:
+
+```
+MEDIDA,DISENO,RUTA,MDP,VIGENCIA
+LT215/75 R15,HYPERTRAX,206200,214800,23/12/2026
+```
+
+Se cruza con el stock por **medida + diseño**, y solo con las cubiertas de la marca KETER. Da
+lo mismo si el reporte escribe la medida con `LT` o sin `LT`, y `31*10.50` o `31X10.50`.
+
+**No subas las listas de Keter a `data`:** `precios_ruta.xlsx` y `precios_mdp.xlsx` son solo de
+Goodyear. Si el nombre dice KETER, HYPERTRAX, SPORTRAK o ROADKING, el renombrado automático no
+las toca, para que no pisen los precios de Goodyear.
 
 ### Precios de Roadking y condiciones de pago
 
@@ -217,7 +236,7 @@ Si coinciden va una sola fecha; si no, agrupadas: `Precios GY 12/11/26 · SP/RK 
 
 - No están en la lista Consumer: camión y ómnibus (22.5", 17.5"), agrícolas y cámaras.
 - Son productos que no figuran en la lista con su código (modelos viejos o discontinuados).
-- SPORTRAK y ROADKING: no tienen lista de precios cargada.
+- SPORTRAK, ROADKING y KETER: la medida o el diseño no figura en su lista.
 - Son productos nuevos, que no están en `data/codigos.csv` ni coinciden en medida y diseño
   con un renglón de la lista. Pasame un reporte con
   la columna `Código Provee` y se resuelven solos.

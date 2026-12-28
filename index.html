@@ -6,12 +6,12 @@
 <meta name="theme-color" content="#111111">
 <meta name="robots" content="noindex">
 <title>Stock Vulca · Cubiertas</title>
-<meta name="description" content="Consulta rápida de stock y precios de cubiertas Goodyear, Sportrack y Roadking.">
+<meta name="description" content="Consulta rápida de stock y precios de cubiertas Goodyear, Sportrak, Roadking y Keter.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap">
 <!-- El ?v= obliga al navegador a bajar la version nueva: cambiarlo cada vez que se toca app.js o styles.css -->
-<link rel="stylesheet" href="assets/styles.css?v=202612241100">
+<link rel="stylesheet" href="assets/styles.css?v=202612281730">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23FFD100' stroke-width='4'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -104,21 +104,22 @@
     están en ninguna lista &mdash;camión, agrícolas&mdash; y para ponerle a una medida
     <strong>todas las condiciones de pago que quieras</strong>: contado, 0/30, 0/60, 0/90&hellip;
     Se guardan en ese equipo hasta que las publicás para todos.</p>
-  <p class="foot__tip">En Sportrak podés elegir el descuento en cada medida. Se aplican uno atrás
+  <p class="foot__tip">En Sportrak y Keter podés elegir el descuento en cada medida. Se aplican uno atrás
     del otro: <strong>6+5+5</strong> es 6%, después 5% sobre lo que queda y después otro 5%
     (no 16%). El precio que copiás ya sale con el descuento elegido.</p>
   <details class="loader solo-admin">
     <summary>Actualizar stock y precios</summary>
 
     <h3 class="loader__h">Stock &middot; todos los días</h3>
-    <p>Pod&eacute;s subir <strong>las tres marcas juntas</strong> o <strong>una sola</strong>.
-      Si sub&iacute;s una sola, las otras dos quedan como estaban.</p>
+    <p>Pod&eacute;s subir <strong>todas las marcas juntas</strong> o <strong>una sola</strong>.
+      Si sub&iacute;s una sola, las otras quedan como estaban.</p>
     <table class="tabla">
       <tr><th>Reporte que sub&iacute;s</th><th>Nombre del archivo</th></tr>
-      <tr><td>Las 3 marcas (una hoja cada una)</td><td><code>stock.xlsx</code></td></tr>
+      <tr><td>Todas las marcas (una hoja cada una)</td><td><code>stock.xlsx</code></td></tr>
       <tr><td>Solo <strong>Goodyear</strong></td><td><code>stock_goodyear.xlsx</code></td></tr>
       <tr><td>Solo <strong>Sportrak</strong></td><td><code>stock_sportrak.xlsx</code></td></tr>
       <tr><td>Solo <strong>Roadking</strong></td><td><code>stock_roadking.xlsx</code></td></tr>
+      <tr><td>Solo <strong>Keter</strong></td><td><code>stock_keter.xlsx</code></td></tr>
     </table>
     <ol class="pasos">
       <li>Apret&aacute; el bot&oacute;n: se abre GitHub en la carpeta correcta.</li>
@@ -127,8 +128,8 @@
     <p><a class="boton" id="subir" href="#" target="_blank" rel="noopener">Subir el stock</a></p>
     <p class="loader__nota">Si el nombre del archivo dice la marca (por ejemplo
       <code>STOCK SPORTRAK 03-12.xlsx</code>) se renombra solo al subirlo.
-      Y si sub&iacute;s <code>stock.xlsx</code> con las tres hojas, en un minuto se
-      separa solo en los tres archivos de arriba.</p>
+      Y si sub&iacute;s <code>stock.xlsx</code> con una hoja por marca, en un minuto se
+      separa solo en los archivos de arriba.</p>
 
     <h3 class="loader__h">Precios de Goodyear &middot; cuando cambia la lista</h3>
     <p>Son <strong>dos archivos</strong>. Renombralos así antes de subirlos, si no la página no los encuentra:</p>
@@ -282,6 +283,6 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="assets/app.js?v=202612241100"></script>
+<script src="assets/app.js?v=202612281730"></script>
 </body>
 </html>

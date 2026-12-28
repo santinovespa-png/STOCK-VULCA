@@ -24,11 +24,19 @@ jobs:
           for f in data/*.xlsx; do
             base=$(basename "$f")
             case "$base" in
-              stock.xlsx|stock_goodyear.xlsx|stock_sportrak.xlsx|stock_roadking.xlsx) continue ;;
+              stock.xlsx|stock_goodyear.xlsx|stock_sportrak.xlsx|stock_roadking.xlsx|stock_keter.xlsx) continue ;;
               precios_ruta.xlsx|precios_mdp.xlsx) continue ;;
             esac
             up=$(printf '%s' "$base" | tr '[:lower:]' '[:upper:]')
             destino=""
+            case "$up" in
+              # Las listas de estas marcas no van aca: precios_ruta y precios_mdp son
+              # solo de Goodyear y se pisarian. Los reportes de stock siguen de largo.
+              *STOCK*|*SOTCK*) ;;
+              *KETER*|*HYPERTRAX*|*SPORTRAK*|*SPORTRACK*|*ROADKING*|*ROADKNING*)
+                echo "  $base -> no se toca (no es una lista de Goodyear)"
+                continue ;;
+            esac
             case "$up" in
               *MDP*)  destino="precios_mdp.xlsx" ;;
               *RUTA*) destino="precios_ruta.xlsx" ;;
@@ -38,6 +46,7 @@ jobs:
                   *GOODYEAR*|*GDY*)               destino="stock_goodyear.xlsx" ;;
                   *SPORTRAK*|*SPORTRACK*)         destino="stock_sportrak.xlsx" ;;
                   *ROADKING*|*ROADKNING*)         destino="stock_roadking.xlsx" ;;
+                  *KETER*|*HYPERTRAX*)            destino="stock_keter.xlsx" ;;
                   *)                              destino="stock.xlsx" ;;
                 esac
                 ;;
