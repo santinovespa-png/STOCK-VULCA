@@ -74,6 +74,9 @@ suelto, no molesta.
   Reconoce todos los formatos: `205/55ZR16`, `225/75R16C`, `205R16C`, `295/80R22.5`,
   `LT245/70R16`, `P225/70R15`, `31X10.50R15LT`, `7.50-16`, `16.9-24`.
   Si un renglón no tiene medida (las cámaras, por ejemplo), muestra el texto completo.
+- Si además viene una columna `Diseño` (pasó el 30/12/2026), no molesta: trae solo la familia
+  (`ASSURANCE`), así que manda el artículo, que trae el nombre completo (`ASSURANCE MAXLIFE`).
+  De ese nombre dependen la foto, la búsqueda y parte de los precios.
 - La columna de stock puede llamarse `Total`, `Stock`, `CANTIDAD`, `UNIDADES` o como la
   sucursal (`CENTRAL-AUTOVIA`). Si tiene otro nombre, igual toma la última columna de números.
 - La columna de código sirve para traer el precio (ver más abajo). Conviene que venga, pero

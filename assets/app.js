@@ -383,15 +383,14 @@
     if (CONFIG.marcasPorHoja[hoja]) hoja = CONFIG.marcasPorHoja[hoja];
     var marca = CONFIG.ordenMarcas.indexOf(hoja) >= 0 ? hoja : (norm(val('marca')) || hoja);
 
-    var diseno = norm(val('diseno'));
-    if (!diseno) {
-      if (medidaCol && articulo) {
-        var otro = analizarMedida(articulo);
-        diseno = otro ? otro.resto : norm(articulo);
-      } else {
-        diseno = an.resto;
-      }
-    }
+    // El diseño sale del articulo, que lo trae completo. La columna Diseño del reporte
+    // es solo la familia ("ASSURANCE" para una ASSURANCE MAXLIFE 86H XL): si mandara ella
+    // se perderian el nombre, la foto y los precios que se cruzan por diseño. Se usa
+    // unicamente cuando el articulo no trae medida y diseño juntos.
+    var art = articulo ? analizarMedida(articulo) : null;
+    var artConMedida = !!art && art.orden[0] !== 3;
+    var diseno = (artConMedida && art.resto) || norm(val('diseno'));
+    if (!diseno) diseno = medidaCol && art && !artConMedida ? norm(articulo) : an.resto;
     // "SPORTRAK SP716 HP 79 H" -> "SP716 HP 79 H" (la marca ya se ve en la ficha)
     if (marca && diseno.indexOf(marca + ' ') === 0) diseno = diseno.slice(marca.length + 1);
 
